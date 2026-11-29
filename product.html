@@ -107,7 +107,7 @@
     </div>
   </div>
 
-  <script src="/js/cart-return.js?v=3"></script>
+  <script src="/js/cart-return.js?v=4"></script>
   <script>
     const params = new URLSearchParams(location.search);
     const requestedSlug = params.get('p');
@@ -124,7 +124,7 @@
         document.getElementById('add-to-cart-btn').disabled = true;
         return;
       }
-      shoppingFallback='/category.html?'+new URLSearchParams({category:data.category||'Capsules'});
+      shoppingFallback='/category?'+new URLSearchParams({category:data.category||'Capsules',item:slug});
       WWCartReturn.rememberProduct(shoppingFallback);
       document.getElementById('product-title').textContent = data.title || '';
       const options=WWCatalog.choices(data);
@@ -239,6 +239,9 @@
           qty: wanted
         });
       }
+      const shoppingOrigin=WWCartReturn.rememberProduct(shoppingFallback);
+      const added=cart.find(i=>i.slug===window.currentSlug);
+      if(added){added.shoppingOrigin=shoppingOrigin;added.category=window.currentProduct.category;}
       try {
         localStorage.setItem('ww-cart', JSON.stringify(cart));
       } catch (error) {

@@ -57,7 +57,7 @@
     <div class="pager" id="pager"></div>
   </div>
 
-  <script src="/js/cart-return.js?v=3"></script>
+  <script src="/js/cart-return.js?v=4"></script>
   <script>
     const data = { products: [], services: [] };
     const productCats = ['All', 'Capsules', 'Tinctures', 'Teas', 'Topicals', 'Home'];
@@ -115,7 +115,7 @@
       if(requestedItem&&items.length){const index=items.findIndex(x=>x.slug===requestedItem);if(index>=0)currentPage=Math.floor(index/perPage)+1;requestedItem=null;}
       const totalPages = Math.max(1, Math.ceil(items.length / perPage));
       currentPage = Math.max(1, Math.min(currentPage,totalPages));
-      const listUrl="/shop.html?"+new URLSearchParams({category:currentCategory,page:String(currentPage),mode});
+      const listUrl="/shop?"+new URLSearchParams({category:currentCategory,page:String(currentPage),mode});
       if(items.length)WWCartReturn.rememberList(listUrl);
       const start = (currentPage - 1) * perPage;
       const pageItems = items.slice(start, start + perPage);

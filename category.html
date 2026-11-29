@@ -160,7 +160,7 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
   <button type="button" class="close-btn">Close</button>
  </section>
 </div>
-<script src="/js/cart-return.js?v=3"></script>
+<script src="/js/cart-return.js?v=4"></script>
 <script>
 (function(){
  const categories=['Capsules','Tinctures','Teas','Topicals','Services'];
@@ -234,7 +234,7 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
    allItems=items;
    if(items.length&&requestedItem){const index=items.findIndex(x=>x.slug===requestedItem);if(index>=0)page=Math.floor(index/perPage);requestedItem=null;}
    const pages=Math.max(1,Math.ceil(items.length/perPage));page=Math.max(0,Math.min(page,pages-1));
-   const listUrl="/category.html?"+new URLSearchParams({category,page:String(page+1)});
+   const listUrl="/category?"+new URLSearchParams({category,page:String(page+1)});
    if(items.length)WWCartReturn.rememberList(listUrl);
    pager.hidden=pages<=1;prev.disabled=page===0;next.disabled=page===pages-1;
    document.getElementById('page-count').textContent=(page+1)+' of '+pages;
