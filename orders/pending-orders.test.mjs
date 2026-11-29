@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {lookupGuestOrder} from './submit-guest-order.mjs';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-const id='ORDER-A32E4269-9E7B-4A4B-A8F9-EA04F1095538';
+const id='ORDER-12345678-1234-4123-8123-123456789ABC';
 const row={id,status:'awaiting_payment',payment_method:'cashapp',fulfillment:'shipping',total_cents:1900,expires_at:2000,customer_name:'Private',email:'private@example.com'};
 let looked=0;
 const db={prepare(sql){assert.match(sql,/is_test=0/);assert.doesNotMatch(sql,/customer_name|email|shipping_address|items_json/);return {bind(value){looked++;return {first:async()=>value===id?row:null};}}}};

@@ -172,6 +172,7 @@
         const order = data.order;
         WWPendingOrders.remember(order.id);
         await WWPendingOrders.open(order.id);
+        checkoutRequests.delete(key);try{sessionStorage.removeItem(key);}catch{}
         guestForm.reset();syncFulfillment();
         if (JSON.stringify(readCart()) === source) saveCart([]);
         guestReceipt.scrollIntoView({block:'nearest'});
