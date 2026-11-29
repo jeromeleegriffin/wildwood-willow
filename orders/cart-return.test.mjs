@@ -27,5 +27,5 @@ const variant=page('/product.html?p=tea');
 variant.api.rememberProduct('tea__size__4-oz');
 const v=page(variant.links['product-cart-link'].href);
 v.api.restoreLink();
-assert.equal(v.links['continue-shopping'].href,'/product.html?p=tea__size__4-oz&type=products');
+assert.equal(v.links['continue-shopping'].href,'/product.html?p=tea&type=products&size=4-oz');
 console.log('Continue Shopping: exact product, selected size, tab fallback, safe URL, and storage-disabled navigation passed.');
