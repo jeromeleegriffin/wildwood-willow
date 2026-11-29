@@ -135,6 +135,7 @@ function showDetails(card, order, history) {
   }));
   if (order.status === 'payment_confirmed' && order.fulfillment==='pickup') {
     actions.append(button('Mark ready for pickup',()=>changeStatus(order.id,'ready_for_pickup')));
+    section.append(node('p','Contact the customer once their order is ready for collection.'));
   } else if (order.status === 'payment_confirmed') {
     const label = node('label','Tracking number ');
     const tracking = node('input');

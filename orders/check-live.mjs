@@ -24,6 +24,9 @@ await Promise.all([
   verifyPage('/admin/', /\/admin\/size-ids\.js\?v=1/),
   verifyPage('/admin/size-ids.js', /registerEventListener/),
   verifyPage('/product.html', /id="size-select"/),
+  verifyPage('/cart.html', /Pick up in store \(free\)/),
+  verifyPage('/admin/orders.html', /Mark ready for pickup/),
+  verifyPage('/admin/test-order.html', /Store pickup/),
   ...['/inventory','/orders'].map(path => check(worker + path, async response => {
     assert.equal(response.status, 401, path);
     assert.deepEqual(await response.json(), {error:'Login required'});
