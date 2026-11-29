@@ -33,6 +33,8 @@ await Promise.all([
   verifyPage('/cart.html', /Pick up in store \(free\)/),
   verifyPage('/cart.html', /Save Order &amp; Continue to Payment/),
   verifyPage('/cart.html', /id="checkout-unavailable"/),
+  verifyPage('/cart', /id="recover-order-form"/),
+  verifyPage('/js/pending-orders.js?v=1', /function paymentAllowed/),
   verifyPage('/admin/orders.html', /Mark ready for pickup/),
   verifyPage('/admin/test-order.html', /Store pickup/),
   ...['/inventory','/orders'].map(path => check(worker + path, async response => {
@@ -64,3 +66,5 @@ if(health.mode==='guest-and-test'){const stock=(await availability.json()).avail
 const invalid=await fetch(worker+'/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
 assert.equal(invalid.status,health.mode==='guest-and-test'&&settings.mode==='open'?400:503);
 console.log('Live checkout gate, availability and request validation passed without creating an order.');
+
+const lookup=await fetch(worker+'/order-status',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(lookup.status,400);

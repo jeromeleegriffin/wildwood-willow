@@ -24,8 +24,9 @@ function orderMessage(order,kind,adminAddresses) {
     'Selected payment method: ' + method,
     'Status: ' + status,
     ...(order.status === 'awaiting_payment'
-      ? ['This email confirms receipt of your order. Payment is still pending. Use the payment instructions shown at checkout, and include your order number when paying.']
+      ? ['This email confirms receipt of your order. Payment is still pending. Return to your saved order to pay before the stock hold expires. If you already paid, do not pay again. The shop verifies payments manually.']
       : []),
+    'Return to your order: https://wwbotanicals.org/cart#order=' + encodeURIComponent(order.id),
     'Questions? Visit https://wwbotanicals.org/#contact.'
   ] : [
     'A new online order was received.',
@@ -40,7 +41,7 @@ function orderMessage(order,kind,adminAddresses) {
     ...(!customer && adminAddresses.length > 1 ? {bcc:adminAddresses.slice(1)} : {}),
     subject:(customer ? 'Order received: ' : 'New online order: ') + order.id,
     text:lines.join('\n'),
-    html:lines.map(line=>'<p>'+safe(line)+'</p>').join('')
+    html:lines.map(line=>line.startsWith('Return to your order: ')?'<p><a href="'+safe(line.slice(22))+'">View order / resume payment</a></p>':'<p>'+safe(line)+'</p>').join('')
   };
 }
 

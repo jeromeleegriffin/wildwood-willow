@@ -37,7 +37,7 @@ function findOrder(db,id) {
 
 function receipt(order) {
   return {
-    id:order.id,status:order.fulfillment==='pickup'&&order.status==='shipped'?'ready_for_pickup':order.status,fulfillment:order.fulfillment,subtotalCents:order.subtotal_cents,
+    id:order.id,paymentMethod:order.payment_method,status:order.fulfillment==='pickup'&&order.status==='shipped'?'ready_for_pickup':order.status,fulfillment:order.fulfillment,subtotalCents:order.subtotal_cents,
     discountCents:order.discount_cents,shippingCents:order.shipping_cents,
     taxCents:order.tax_cents,totalCents:order.total_cents,holdExpiresAt:order.expires_at
   };
@@ -104,7 +104,7 @@ export async function submitGuestOrder(request, env, {fetchCatalog = fetch, date
       throw error;
     }
     return response({order:{
-      id,status:'awaiting_payment',fulfillment:input.fulfillment,subtotalCents:quote.subtotalCents,
+      id,status:'awaiting_payment',paymentMethod:input.paymentMethod,fulfillment:input.fulfillment,subtotalCents:quote.subtotalCents,
       discountCents:quote.discountCents,shippingCents:quote.shippingCents,
       taxCents:quote.taxCents,totalCents:quote.totalCents,holdExpiresAt:expires
     }},201);
@@ -112,4 +112,18 @@ export async function submitGuestOrder(request, env, {fetchCatalog = fetch, date
     if (error instanceof QuoteError) return response({error:error.message},422);
     return response({error:'Checkout is temporarily unavailable. Try again.'},503);
   }
+}
+
+// A random, unguessable order ID is a read-only capability. Never return customer details.
+export async function lookupGuestOrder(request,env) {
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return response({error:'Send order number as JSON.'},415);
+  let body;
+  try{body=await readBody(request);}catch{return response({error:'Invalid order number.'},400);}
+  const id=typeof body?.id==='string'?body.id.trim().toUpperCase():'';
+  if(!/^ORDER-[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/.test(id))return response({error:'Enter your full order number.'},400);
+  try{
+    const row=await env.DB.prepare(`SELECT id,status,payment_method,fulfillment,subtotal_cents,shipping_cents,discount_cents,tax_cents,total_cents,(SELECT MIN(expires_at) FROM inventory_holds WHERE order_id=orders.id) AS expires_at FROM orders WHERE id=? AND is_test=0`).bind(id).first();
+    if(!row)return response({error:'Order not found. Check your order number.'},404);
+    return response({order:receipt(row)},200);
+  }catch{return response({error:'Order status temporarily unavailable.'},503);}
 }

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {lookupGuestOrder} from './submit-guest-order.mjs';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const id='ORDER-A32E4269-9E7B-4A4B-A8F9-EA04F1095538';
+const row={id,status:'awaiting_payment',payment_method:'cashapp',fulfillment:'shipping',total_cents:1900,expires_at:2000,customer_name:'Private',email:'private@example.com'};
+let looked=0;
+const db={prepare(sql){assert.match(sql,/is_test=0/);assert.doesNotMatch(sql,/customer_name|email|shipping_address|items_json/);return {bind(value){looked++;return {first:async()=>value===id?row:null};}}}};
+const req=value=>new Request('https://example.com/order-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:value})});
+assert.equal((await lookupGuestOrder(req('invalid'),{DB:db})).status,400);
+assert.equal(looked,0);
+const r=await lookupGuestOrder(req(id),{DB:db});assert.equal(r.status,200);const {order}=await r.json();assert.equal(order.paymentMethod,'cashapp');assert.equal(order.totalCents,1900);assert.equal(order.email,undefined);assert.equal(order.customer_name,undefined);
+const window={};runInNewContext(readFileSync(new URL('../js/pending-orders.js',import.meta.url),'utf8'),{window,document:{readyState:'loading',addEventListener(){}},localStorage:{getItem(){return '[]';}}});
+assert.equal(window.WWPendingOrders.paymentAllowed(order,1000),true);assert.equal(window.WWPendingOrders.paymentAllowed(order,2000000),false);assert.equal(window.WWPendingOrders.paymentAllowed({...order,status:'payment_confirmed'},1000),false);
+console.log('Saved order lookup: valid random ID, privacy, correct total, expired and paid order protections passed.');

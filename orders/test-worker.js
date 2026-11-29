@@ -2,7 +2,7 @@ import {quoteItem} from './quote-guest-order.mjs';
 import {sendOrderEmails} from './send-order-emails.mjs';
 import {handleAdminInventory} from './admin-inventory.mjs';
 import {expireInventoryHolds} from './expire-inventory-holds.mjs';
-import {submitGuestOrder} from './submit-guest-order.mjs';
+import {submitGuestOrder,lookupGuestOrder} from './submit-guest-order.mjs';
 
 export default {
 async scheduled(_event,env) {
@@ -27,6 +27,13 @@ if (u.pathname === '/availability') {
   } catch {
     return out({error:'Stock is temporarily unavailable.'},503);
   }
+}
+if (u.pathname === '/order-status') {
+  if(req.method!=='POST')return out({error:'Method not allowed'},405);
+  const origin=req.headers.get('Origin');
+  if(origin&&origin!==h['Access-Control-Allow-Origin'])return out({error:'Origin not allowed'},403);
+  const result=await lookupGuestOrder(req,env);
+  return new Response(result.body,{status:result.status,headers:h});
 }
 if (u.pathname === '/checkout') {
   if (req.method !== 'POST') return out({error:'Method not allowed'},405);
