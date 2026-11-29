@@ -33,7 +33,7 @@
 </head>
 <body>
   <div class="cart-page">
-    <a href="index.html" style="color:#3e4f32; text-decoration:none;">← Continue Shopping</a>
+    <a id="continue-shopping" href="index.html" style="color:#3e4f32; text-decoration:none;">← Continue Shopping</a>
     <h2 style="color:#3e4f32; margin: 12px 0;">Your Cart</h2>
     <p id="cart-check-status" class="checkout-note" role="status">Checking current product details…</p>
     <div id="cart-items"></div>
@@ -73,7 +73,9 @@
     </section>
   </div>
 
+  <script src="/js/cart-return.js?v=1"></script>
   <script>
+    WWCartReturn.restoreLink();
     let checkedItems = [];
     const ordersWorker = 'https://wildwood-willow-orders.jeromeleegriffin.workers.dev';
     const guestForm = document.getElementById('guest-checkout');

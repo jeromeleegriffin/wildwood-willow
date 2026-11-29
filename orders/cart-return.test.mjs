@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const source=readFileSync(new URL('../js/cart-return.js',import.meta.url),'utf8');
+const saved=new Map();
+function page(path,referrer='',storage=true) {
+  const location=new URL(path,'https://wwbotanicals.org');
+  const links={'product-cart-link':{},'continue-shopping':{}};
+  const window={};
+  runInNewContext(source,{URL,URLSearchParams,location,window,document:{referrer,getElementById:id=>links[id]},sessionStorage:{setItem(k,v){if(!storage)throw Error();saved.set(k,v)},getItem(k){if(!storage)throw Error();return saved.get(k)}}});
+  return {api:window.WWCartReturn,links};
+}
+const p=page('/product.html?p=arnica-aloe-cream&type=products');
+p.api.rememberProduct();
+const cart=page(p.links['product-cart-link'].href,'',false);
+cart.api.restoreLink();
+assert.equal(cart.links['continue-shopping'].href,'/product.html?p=arnica-aloe-cream&type=products');
+const last=page('/product?p=mental-reset');
+last.api.rememberProduct();
+const fromHome=page('/cart.html','https://wwbotanicals.org/');
+fromHome.api.restoreLink();
+assert.equal(fromHome.links['continue-shopping'].href,'/product.html?p=mental-reset&type=products');
+const external=page('/cart.html?return=https%3A%2F%2Fevil.example%2Fproduct%3Fp%3Dfake','',false);
+external.api.restoreLink();
+assert.equal(external.links['continue-shopping'].href,'/index.html');
+const variant=page('/product.html?p=tea');
+variant.api.rememberProduct('tea__size__4-oz');
+const v=page(variant.links['product-cart-link'].href);
+v.api.restoreLink();
+assert.equal(v.links['continue-shopping'].href,'/product.html?p=tea__size__4-oz&type=products');
+console.log('Continue Shopping: exact product, selected size, tab fallback, safe URL, and storage-disabled navigation passed.');

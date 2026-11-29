@@ -101,13 +101,15 @@
       <h3>Added to Cart</h3>
       <p id="popup-item"></p>
       <div class="popup-btns">
-        <a href="cart.html" class="cart-btn">Go to Cart</a>
+        <a href="cart.html" id="product-cart-link" class="cart-btn">Go to Cart</a>
         <button class="continue-btn" onclick="closePopup()">Continue Shopping</button>
       </div>
     </div>
   </div>
 
+  <script src="/js/cart-return.js?v=1"></script>
   <script>
+    WWCartReturn.rememberProduct();
     const params = new URLSearchParams(location.search);
     const slug = params.get('p');
     const folder = params.get('type') || 'products';
@@ -125,7 +127,7 @@
       const selector=document.getElementById('size-select');
       document.getElementById('size-field').hidden=!data.variants?.length;
       selector.replaceChildren(...options.map(p=>{const o=document.createElement('option');o.value=p.slug;o.textContent=(p.size||'Standard')+' · $'+String(p.price).replace(/^\$/,'')+(WWCatalog.stock(p)===0?' (sold out)':'');return o;}));
-      const choose=()=>{document.getElementById('product-quantity').value='1';const p=options.find(p=>p.slug===selector.value);window.currentProduct=p;window.currentSlug=p?.slug;updatePurchase(p);};
+      const choose=()=>{document.getElementById('product-quantity').value='1';const p=options.find(p=>p.slug===selector.value);window.currentProduct=p;window.currentSlug=p?.slug;updatePurchase(p);WWCartReturn.rememberProduct(p?.slug);};
       selector.onchange=choose;
       const available=options.find(p=>WWCatalog.stock(p)>0);if(available)selector.value=available.slug;
       choose();
