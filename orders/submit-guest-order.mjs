@@ -29,7 +29,7 @@ async function readBody(request) {
 function findOrder(db,id) {
   return db.prepare(`
     SELECT id, status, items_json, customer_name, email, phone, shipping_address,
-      payment_method, coupon, subtotal_cents, shipping_cents, discount_cents, tax_cents, total_cents,
+      payment_method, fulfillment, coupon, subtotal_cents, shipping_cents, discount_cents, tax_cents, total_cents,
       (SELECT MIN(expires_at) FROM inventory_holds WHERE order_id = orders.id) AS expires_at
     FROM orders WHERE id = ? AND is_test = 0
   `).bind(id).first();
@@ -37,7 +37,7 @@ function findOrder(db,id) {
 
 function receipt(order) {
   return {
-    id:order.id,status:order.status,subtotalCents:order.subtotal_cents,
+    id:order.id,status:order.fulfillment==='pickup'&&order.status==='shipped'?'ready_for_pickup':order.status,fulfillment:order.fulfillment,subtotalCents:order.subtotal_cents,
     discountCents:order.discount_cents,shippingCents:order.shipping_cents,
     taxCents:order.tax_cents,totalCents:order.total_cents,holdExpiresAt:order.expires_at
   };
@@ -47,7 +47,7 @@ function sameSubmission(saved, input) {
   const items = JSON.parse(saved.items_json);
   return saved.customer_name === input.customerName && saved.email === input.email &&
     saved.phone === input.phone && saved.shipping_address === input.shippingAddress &&
-    saved.payment_method === input.paymentMethod && saved.coupon === input.coupon &&
+    saved.payment_method === input.paymentMethod && saved.fulfillment === input.fulfillment && saved.coupon === input.coupon &&
     items.length === input.items.length &&
     items.every((item,index) => item.slug === input.items[index].slug && item.qty === input.items[index].qty);
 }
@@ -104,7 +104,7 @@ export async function submitGuestOrder(request, env, {fetchCatalog = fetch, date
       throw error;
     }
     return response({order:{
-      id,status:'awaiting_payment',subtotalCents:quote.subtotalCents,
+      id,status:'awaiting_payment',fulfillment:input.fulfillment,subtotalCents:quote.subtotalCents,
       discountCents:quote.discountCents,shippingCents:quote.shippingCents,
       taxCents:quote.taxCents,totalCents:quote.totalCents,holdExpiresAt:expires
     }},201);

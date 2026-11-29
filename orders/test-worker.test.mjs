@@ -154,3 +154,5 @@ assert.equal((await inventory('POST',{slug:'new-fixture',onHand:8,expectedOnHand
 const current = (await inventory('GET'))[1].inventory.find(item=>item.product_slug==='new-fixture');
 assert.deepEqual({...current},{product_slug:'new-fixture',on_hand:4,reserved:2,available:2});
 console.log('Inventory admin passed: login, initialization, reservation protection, and stale count rejection.');
+
+const pickupOrder=await call('','POST',{...order('cashapp'),fulfillment:'pickup'});assert.equal(pickupOrder[0],201);const pid=pickupOrder[1].order.id;assert.equal(pickupOrder[1].order.shipping_cents,0);assert.equal((await call('/status','POST',{id:pid,status:'payment_confirmed'}))[0],200);assert.equal((await call('/status','POST',{id:pid,status:'shipped',tracking:'WRONG'}))[0],400);assert.equal((await call('/status','POST',{id:pid,status:'ready_for_pickup'}))[0],200);assert.equal((await call('/status','POST',{id:pid,status:'completed'}))[0],200);

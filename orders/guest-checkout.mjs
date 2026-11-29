@@ -36,6 +36,14 @@ export function validateGuestCheckout(body) {
   if (!['cashapp','venmo'].includes(body.paymentMethod)) {
     throw new TypeError('Choose Cash App or Venmo.');
   }
+  const fulfillment = body.fulfillment ?? 'shipping';
+  if (!['shipping','pickup'].includes(fulfillment)) throw new TypeError('Choose shipping or store pickup.');
+  if (fulfillment === 'pickup') return {
+    fulfillment, postalCode:'56278', requestId, items, email, paymentMethod:body.paymentMethod,
+    customerName:requiredText(body.customerName,120,'customer name'),
+    phone:body.phone ? requiredText(body.phone,40,'phone number') : null,
+    shippingAddress:'', coupon:body.coupon ? requiredText(body.coupon,80,'coupon code').toUpperCase() : null
+  };
   const address = body.address;
   const street = requiredText(address?.street, 150, 'street address');
   const unit = address?.unit ? requiredText(address.unit, 80, 'unit') : '';
@@ -44,7 +52,7 @@ export function validateGuestCheckout(body) {
   const postalCode = requiredText(address?.postalCode, 20, 'postal code');
   if (!/^[0-9]{5}(?:-[0-9]{4})?$/.test(postalCode)) throw new TypeError('Enter a valid U.S. ZIP code.');
   return {
-    postalCode, requestId, items, email, paymentMethod:body.paymentMethod,
+    fulfillment, postalCode, requestId, items, email, paymentMethod:body.paymentMethod,
     customerName:requiredText(body.customerName,120,'customer name'),
     phone:body.phone ? requiredText(body.phone,40,'phone number') : null,
     shippingAddress:[street,unit,city + ', ' + region + ' ' + postalCode].filter(Boolean).join('\n'),

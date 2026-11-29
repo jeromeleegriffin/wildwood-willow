@@ -18,7 +18,7 @@ function orderMessage(order,kind,adminAddresses) {
     ...JSON.parse(order.items_json).map(item => item.qty + ' × ' + item.title),
     'Merchandise: ' + amount(order.subtotal_cents),
     'Discount: ' + amount(order.discount_cents),
-    'Shipping: ' + amount(order.shipping_cents),
+    order.fulfillment==='pickup' ? 'Fulfillment: In-store pickup (no shipping charge). Please wait for the shop to confirm your order is ready.' : 'Shipping: ' + amount(order.shipping_cents),
     ...(order.tax_cents ? ['Sales tax: ' + amount(order.tax_cents)] : []),
     'Total: ' + amount(order.total_cents),
     'Selected payment method: ' + method,
@@ -29,6 +29,7 @@ function orderMessage(order,kind,adminAddresses) {
     'Questions? Visit https://wwbotanicals.org/#contact.'
   ] : [
     'A new online order was received.',
+    'Fulfillment: ' + (order.fulfillment==='pickup'?'In-store pickup':'Shipping'),
     'Order: ' + order.id,
     'Total: ' + amount(order.total_cents),
     'Status: ' + status,
@@ -65,7 +66,7 @@ export async function sendOrderEmails(env, now = Math.floor(Date.now()/1000)) {
     `).bind(token,now+600,maxAttempts,now,now,adminReady?1:0).first();
     if (!job) break;
     const order = await env.DB.prepare(`SELECT id,email,items_json,subtotal_cents,discount_cents,
-      shipping_cents,tax_cents,total_cents,status,payment_method FROM orders WHERE id=? AND is_test=0
+      shipping_cents,tax_cents,total_cents,status,payment_method,fulfillment FROM orders WHERE id=? AND is_test=0
     `).bind(job.order_id).first();
     let delivery;
     try {

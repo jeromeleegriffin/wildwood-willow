@@ -37,3 +37,5 @@ assert.equal(await isGuestCheckoutOpen(open,()=>new Response('unavailable',{stat
 assert.equal(await isGuestCheckoutOpen(open,()=>new Response('invalid json')),false);
 assert.equal(await isGuestCheckoutOpen(open,()=>{throw Error('network');}),false);
 console.log('Guest checkout passed: cart/contact validation, client prices ignored, and fail-closed availability.');
+
+const pickup=validateGuestCheckout({...body,fulfillment:'pickup',address:undefined});assert.equal(pickup.fulfillment,'pickup');assert.equal(pickup.shippingAddress,'');assert.equal(pickup.postalCode,'56278');assert.throws(()=>validateGuestCheckout({...body,fulfillment:'invalid'}),/shipping or store pickup/);

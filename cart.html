@@ -48,11 +48,15 @@
       <label>Name<input name="customerName" autocomplete="name" maxlength="120" required></label>
       <label>Email<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
       <label>Phone <span>(optional)</span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+      <label>How would you like your order?<select name="fulfillment"><option value="shipping">Ship to me</option><option value="pickup">Pick up in store (free)</option></select></label>
+      <p id="pickup-info" hidden>Pick up at Wildwood &amp; Willow Botanicals, 213 2nd St SE, Ortonville, MN. Please wait for the shop to confirm your order is ready.</p>
+      <fieldset id="shipping-fields" style="border:0;padding:0;margin:0;min-width:0"><legend>Shipping address</legend>
       <label>Street address<input name="street" autocomplete="address-line1" maxlength="150" required></label>
       <label>Apartment or unit <span>(optional)</span><input name="unit" autocomplete="address-line2" maxlength="80"></label>
       <label>City<input name="city" autocomplete="address-level2" maxlength="100" required></label>
       <label>State<input name="region" autocomplete="address-level1" maxlength="50" required></label>
       <label>U.S. ZIP code<input name="postalCode" inputmode="numeric" pattern="[0-9]{5}(-[0-9]{4})?" autocomplete="postal-code" maxlength="20" required></label>
+      </fieldset>
       <label>Payment method<select name="paymentMethod" required><option value="">Choose a method</option><option value="cashapp">Cash App</option><option value="venmo">Venmo</option></select></label>
       <button class="checkout-btn" type="submit">Place order</button>
       <p id="guest-status" role="status"></p>
@@ -91,6 +95,14 @@
       renderCart(cart, checkedSource !== JSON.stringify(cart));
     }
 
+    function syncFulfillment(){
+      const pickup=guestForm.elements.fulfillment.value==='pickup';
+      const address=document.getElementById('shipping-fields');
+      address.hidden=pickup;address.disabled=pickup;
+      document.getElementById('pickup-info').hidden=!pickup;
+    }
+    guestForm.elements.fulfillment.addEventListener('change',()=>{syncFulfillment();reviewedQuote=undefined;renderCart(readCart(),checkedSource!==JSON.stringify(readCart()));});
+    syncFulfillment();
     guestForm.addEventListener('submit', async event => {
       event.preventDefault();
       const cart = readCart();
@@ -104,7 +116,7 @@
         customerName:fields.customerName,email:fields.email,phone:fields.phone,
         address:{street:fields.street,unit:fields.unit,city:fields.city,region:fields.region,postalCode:fields.postalCode},
         items:Array.from(quantities, ([slug,qty]) => ({slug,qty})),coupon:activeCoupon,
-        paymentMethod:fields.paymentMethod
+        paymentMethod:fields.paymentMethod,fulfillment:fields.fulfillment
       };
       const quoteKey = JSON.stringify(details);
       const expectedTotalCents = reviewedQuote?.key === quoteKey ? reviewedQuote.total : displayedTotalCents;
@@ -140,11 +152,11 @@
         pay.href = fields.paymentMethod === 'cashapp' ? 'https://cash.app/$WWBotanicals26' : 'https://venmo.com/u/WWBotanicals26';
         pay.hidden = !awaiting;
         document.getElementById('guest-order-detail').textContent =
-          order.id + ' · ' + amount + (order.taxCents ? ' including ' + currency.format(order.taxCents/100) + ' sales tax' : '') + ' · ' + (awaiting
-            ? 'Awaiting payment. Your items are held until ' + new Date(order.holdExpiresAt * 1000).toLocaleTimeString() + '. Include the order number when paying.'
+          order.id + ' · ' + (order.fulfillment==='pickup'?'In-store pickup · ':'Shipping · ') + amount + (order.taxCents ? ' including ' + currency.format(order.taxCents/100) + ' sales tax' : '') + ' · ' + (awaiting
+            ? 'Awaiting payment. Your items are held until ' + new Date(order.holdExpiresAt * 1000).toLocaleTimeString() + '. Include the order number when paying.' + (order.fulfillment==='pickup'?' Wait for the shop to confirm pickup readiness.':'')
             : 'Current status: ' + order.status.replaceAll('_',' ') + '.');
         guestReceipt.hidden = false;
-        guestForm.reset();
+        guestForm.reset();syncFulfillment();
         if (JSON.stringify(readCart()) === source) saveCart([]);
         guestReceipt.scrollIntoView({block:'nearest'});
         guestStatus.textContent = '';
@@ -318,12 +330,13 @@
         remove.textContent = 'Remove'; remove.addEventListener('click',()=>removeItem(index));
         row.append(info,remove);container.append(row);
       });
-      const shipping = count && total <= 10000 ? 800 : 0;
+      const pickup = guestAvailable && guestForm.elements.fulfillment.value==='pickup';
+      const shipping = !pickup && count && total <= 10000 ? 800 : 0;
       const discount = !checking && !unavailable ? couponDiscount(total, shipping) : 0;
       summary.textContent = count + ' item' + (count === 1 ? '' : 's') +
         (checking ? ' · Verifying prices…'
           : unavailable ? ' · Total unavailable until all items are verified'
-          : ' · Subtotal: ' + currency.format(total/100) + ' · Shipping: ' + (shipping && discount>=0 ? currency.format(shipping/100) : 'Free') + (discount>0 ? ' · Coupon: −'+currency.format(discount/100) : '') + ' · Total: ' + currency.format((total+shipping-Math.abs(discount))/100));
+          : ' · Subtotal: ' + currency.format(total/100) + ' · ' + (pickup?'Pickup: ':'Shipping: ') + (shipping && discount>=0 ? currency.format(shipping/100) : 'Free') + (discount>0 ? ' · Coupon: −'+currency.format(discount/100) : '') + ' · Total: ' + currency.format((total+shipping-Math.abs(discount))/100));
       const checkoutReady = !checking && !unavailable && window.WWStoreAvailability?.isOrderingAllowed();
       guestForm.hidden = !checkoutReady || !guestAvailable;
       if (checkoutReady) displayedTotalCents = total + shipping - Math.abs(discount);

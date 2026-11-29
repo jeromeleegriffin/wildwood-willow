@@ -168,3 +168,5 @@ assert.deepEqual(stock('sized__size__large'),[2,1]);
 assert.equal((await sizedSubmit({...sizedGuest,requestId:crypto.randomUUID()})).status,409);
 assert.deepEqual(stock('sized__size__large'),[2,1]);
 console.log('Mixed sizes reserve independently and roll back together.');
+const pickup={...guest,requestId:crypto.randomUUID(),fulfillment:'pickup',address:undefined,items:[{slug:'sized__size__large',qty:1}],expectedTotalCents:1200};
+const p=await sizedSubmit(pickup);assert.equal(p.status,201);const pr=await p.json();assert.equal(pr.order.fulfillment,'pickup');assert.equal(pr.order.shippingCents,0);assert.equal(pr.order.totalCents,1200);assert.equal(db.prepare('SELECT fulfillment FROM orders WHERE id=?').get(pr.order.id).fulfillment,'pickup');assert.equal((await sizedSubmit({...pickup,fulfillment:'shipping',address:guest.address})).status,409);

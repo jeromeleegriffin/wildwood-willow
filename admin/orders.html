@@ -50,6 +50,7 @@ const statuses = {
   awaiting_payment:'Awaiting payment', payment_confirmed:'Payment confirmed',
   shipped:'Shipped', completed:'Completed', cancelled:'Cancelled'
 };
+const statusLabel=(order,status=order.status)=>order.fulfillment==='pickup'?(status==='shipped'?'Ready for pickup':status==='completed'?'Picked up':statuses[status]||status):statuses[status]||status;
 const money = cents => '$' + (cents / 100).toFixed(2);
 const date = stamp => new Date(stamp.includes('T') ? stamp : stamp.replace(' ', 'T') + 'Z').toLocaleString();
 function node(tag, content) {
@@ -116,23 +117,25 @@ function remove(payload, label) {
 function showDetails(card, order, history) {
   const section = node('section');
   section.className = 'details';
-  section.append(node('h3','Customer and shipping'), node('p',[order.customer_name,order.email,order.phone,order.shipping_address].filter(Boolean).join('\n')));
+  section.append(node('h3',order.fulfillment==='pickup'?'Customer and store pickup':'Customer and shipping'), node('p',[order.customer_name,order.email,order.phone,order.shipping_address].filter(Boolean).join('\n')));
   const items = node('ul');
   for (const item of JSON.parse(order.items_json)) items.append(node('li',item.qty + ' × ' + item.title + ' · ' + money(item.qty * item.price_cents)));
   section.append(node('h3','Items'),items,node('h3','Payment and fulfillment'),node('p',[
     'Merchandise ' + money(order.subtotal_cents),
     'Discount ' + money(order.discount_cents) + (order.coupon ? ' (' + order.coupon + ')' : ''),
-    'Shipping ' + money(order.shipping_cents),
+    order.fulfillment==='pickup'?'In-store pickup · no shipping charge':'Shipping ' + money(order.shipping_cents),
     real && order.tax_cents ? 'Sales tax ' + money(order.tax_cents) : '', (real ? 'Total ' : 'Simulated total ') + money(order.total_cents),
     real ? '' : 'Actual charge $0.00', 'Method ' + (order.payment_method === 'cashapp' ? 'Cash App' : 'Venmo'),
-    'Status ' + statuses[order.status], order.tracking_number ? 'Tracking ' + order.tracking_number : ''
+    'Status ' + statusLabel(order), order.tracking_number ? 'Tracking ' + order.tracking_number : ''
   ].filter(Boolean).join('\n')));
   const actions = node('div');
   actions.className = 'actions';
   if (order.status === 'awaiting_payment') actions.append(button(real ? 'Confirm payment' : 'Confirm simulated payment',() => {
     if (!real || confirm('Have you verified that the customer’s payment was received?')) changeStatus(order.id,'payment_confirmed');
   }));
-  if (order.status === 'payment_confirmed') {
+  if (order.status === 'payment_confirmed' && order.fulfillment==='pickup') {
+    actions.append(button('Mark ready for pickup',()=>changeStatus(order.id,'ready_for_pickup')));
+  } else if (order.status === 'payment_confirmed') {
     const label = node('label','Tracking number ');
     const tracking = node('input');
     tracking.type = 'text';
@@ -140,7 +143,7 @@ function showDetails(card, order, history) {
     label.append(tracking);
     actions.append(label,button('Mark shipped',() => changeStatus(order.id,'shipped',tracking.value)));
   }
-  if (order.status === 'shipped') actions.append(button('Mark completed',() => changeStatus(order.id,'completed')));
+  if (order.status === 'shipped') actions.append(button(order.fulfillment==='pickup'?'Mark picked up':'Mark completed',() => changeStatus(order.id,'completed')));
   if (order.status === 'awaiting_payment' || (!real && order.status === 'payment_confirmed')) {
     actions.append(button(real ? 'Cancel unpaid order' : 'Cancel test order',() => {
       if (confirm(real ? 'Cancel this unpaid order and release its reserved stock?' : 'Cancel this test order?')) changeStatus(order.id,'cancelled');
@@ -152,7 +155,7 @@ function showDetails(card, order, history) {
     await refresh();
   },'Order marked unread.')));
   const timeline = node('ol');
-  for (const event of history) timeline.append(node('li', (statuses[event.status] || event.status) + ' · ' + date(event.created_at)));
+  for (const event of history) timeline.append(node('li', statusLabel(order,event.status) + ' · ' + date(event.created_at)));
   section.append(actions,node('h3','Order history'),timeline);
   card.append(section);
 }
@@ -201,7 +204,7 @@ function render() {
       await refresh();
     })));
     if (!real) actions.append(button('Delete test order',() => remove({id:order.id},'Delete this test order?'),'danger'));
-    card.append(title,node('p',order.id),node('p',date(order.created_at) + ' · ' + statuses[order.status] + ' · ' + money(order.total_cents)),actions);
+    card.append(title,node('p',order.id),node('p',date(order.created_at) + ' · ' + (order.fulfillment==='pickup'?'PICKUP · ':'SHIP · ') + statusLabel(order) + ' · ' + money(order.total_cents)),actions);
     if (openId === order.id && detail?.order.id === openId) showDetails(card,detail.order,detail.history);
     list.append(card);
   }

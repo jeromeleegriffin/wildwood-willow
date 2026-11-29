@@ -92,7 +92,7 @@ async function getCoupon(code, subtotal, date, fetchCatalog) {
 export async function quoteGuestOrder(cart, {date = new Date(), fetchCatalog = fetch} = {}) {
   const items = await Promise.all(cart.items.map(item => quoteItem(item, fetchCatalog)));
   const subtotalCents = items.reduce((sum,item)=>sum + item.price_cents * item.qty,0);
-  let shippingCents = subtotalCents <= 10000 ? 800 : 0;
+  let shippingCents = cart.fulfillment === 'pickup' ? 0 : subtotalCents <= 10000 ? 800 : 0;
   let discountCents = 0;
   if (cart.coupon) {
     const coupon = await getCoupon(cart.coupon,subtotalCents,date,fetchCatalog);
