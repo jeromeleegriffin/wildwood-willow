@@ -80,6 +80,7 @@
       <label for="guest-order-number">Order number</label>
       <input id="guest-order-number" readonly spellcheck="false" autocomplete="off">
       <button type="button" id="copy-order-number">Copy Order Number</button>
+      <button type="button" id="copy-payment-amount" hidden>Copy Payment Amount</button>
       <p id="guest-copy-status" role="status"></p>
       <p id="guest-order-detail"></p>
       <button id="refresh-order-status" type="button">Refresh Order Status</button>
@@ -92,7 +93,7 @@
   </div>
 
   <script src="/js/cart-return.js?v=4"></script>
-  <script src="/js/pending-orders.js?v=1"></script>
+  <script src="/js/pending-orders.js?v=2"></script>
   <script>
     WWCartReturn.restoreLink(readCart());
     let checkedItems = [];
