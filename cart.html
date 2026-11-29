@@ -45,6 +45,7 @@
     <div id="total" style="text-align:right; margin-top:12px; font-weight:bold;"></div>
     <form id="guest-checkout" hidden>
       <h3>Checkout</h3>
+      <p class="checkout-note">Enter your details and save your order first. You can then pay using Cash App or Venmo. No account on this website is required.</p>
       <label>Name<input name="customerName" autocomplete="name" maxlength="120" required></label>
       <label>Email<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
       <label>Phone <span>(optional)</span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
@@ -58,18 +59,17 @@
       <label>U.S. ZIP code<input name="postalCode" inputmode="numeric" pattern="[0-9]{5}(-[0-9]{4})?" autocomplete="postal-code" maxlength="20" required></label>
       </fieldset>
       <label>Payment method<select name="paymentMethod" required><option value="">Choose a method</option><option value="cashapp">Cash App</option><option value="venmo">Venmo</option></select></label>
-      <button class="checkout-btn" type="submit">Place order</button>
+      <button class="checkout-btn" type="submit">Save Order &amp; Continue to Payment</button>
       <p id="guest-status" role="status"></p>
     </form>
     <section id="guest-receipt" hidden aria-label="Order confirmation">
       <h3>Order saved</h3>
       <p id="guest-order-detail"></p>
-      <a id="guest-pay" target="_blank" rel="noopener noreferrer" hidden>Open payment app</a>
+      <a id="guest-pay" class="checkout-btn" style="display:block;text-align:center;box-sizing:border-box" target="_blank" rel="noopener noreferrer" hidden>Open payment app</a>
     </section>
-    <section id="manual-payment" hidden aria-label="Manual payment options">
-      <p class="checkout-note">Contact the store first to place your order and confirm your shipping details, coupon eligibility and final amount. Paying through these links does not submit an order or confirm payment on this site.</p>
-      <a class="checkout-btn" style="display:block;text-align:center" href="https://venmo.com/u/WWBotanicals26" target="_blank" rel="noopener noreferrer">Open Venmo</a>
-      <a class="checkout-btn" style="display:block;text-align:center" href="https://cash.app/$WWBotanicals26" target="_blank" rel="noopener noreferrer">Open Cash App</a>
+    <section id="checkout-unavailable" hidden aria-label="Checkout service status">
+      <p class="checkout-note" id="checkout-service-message">Checking checkout availability…</p>
+      <button class="checkout-btn" type="button" id="checkout-retry" hidden>Try Again</button>
     </section>
   </div>
 
@@ -82,20 +82,23 @@
     const guestReceipt = document.getElementById('guest-receipt');
     const guestStatus = document.getElementById('guest-status');
     const guestButton = guestForm.querySelector('button[type="submit"]');
-    let guestAvailable = false, guestSubmitting = false, displayedTotalCents = null;
+    let guestAvailable = false, guestChecking = true, guestSubmitting = false, displayedTotalCents = null;
     const checkoutRequests = new Map();
     let reviewedQuote;
 
     async function refreshGuestAvailability() {
+      guestChecking = true;
       try {
         const response = await fetch(ordersWorker + '/health', {cache:'no-store'});
         guestAvailable = response.ok && (await response.json()).mode === 'guest-and-test';
       } catch {
         guestAvailable = false;
       }
+      guestChecking = false;
       const cart = readCart();
       renderCart(cart, checkedSource !== JSON.stringify(cart));
     }
+    document.getElementById('checkout-retry').addEventListener('click',async()=>{await refreshGuestAvailability();await refreshCart();});
 
     function syncFulfillment(){
       const pickup=guestForm.elements.fulfillment.value==='pickup';
@@ -143,7 +146,7 @@
             await refreshCart();
             if (activeCoupon) await verifyCoupon();
             reviewedQuote = {key:quoteKey,total:data.totalCents};
-            throw new Error('Review the updated total of ' + currency.format(data.totalCents/100) + ' (sales tax ' + currency.format(data.taxCents/100) + '), then select Place order again.');
+            throw new Error('Review the updated total of ' + currency.format(data.totalCents/100) + ' (sales tax ' + currency.format(data.taxCents/100) + '), then select Save Order & Continue to Payment again.');
           }
           throw new Error(data.error || 'Order could not be saved.');
         }
@@ -152,6 +155,7 @@
         const awaiting = order.status === 'awaiting_payment' && order.holdExpiresAt * 1000 > Date.now();
         const pay = document.getElementById('guest-pay');
         pay.href = fields.paymentMethod === 'cashapp' ? 'https://cash.app/$WWBotanicals26' : 'https://venmo.com/u/WWBotanicals26';
+        pay.textContent = 'Pay ' + amount + ' with ' + (fields.paymentMethod === 'cashapp' ? 'Cash App' : 'Venmo');
         pay.hidden = !awaiting;
         document.getElementById('guest-order-detail').textContent =
           order.id + ' · ' + (order.fulfillment==='pickup'?'In-store pickup · ':'Shipping · ') + amount + (order.taxCents ? ' including ' + currency.format(order.taxCents/100) + ' sales tax' : '') + ' · ' + (awaiting
@@ -260,8 +264,8 @@
     function renderCart(cart, checking) {
       const container = document.getElementById('cart-items');
       const summary = document.getElementById('total');
-      const payments = document.getElementById('manual-payment');
-      payments.hidden = true;
+      const checkoutUnavailable = document.getElementById('checkout-unavailable');
+      checkoutUnavailable.hidden = true;
       guestForm.hidden = true;
       displayedTotalCents = null;
       couponForm.hidden = !cart.length;
@@ -342,7 +346,9 @@
       const checkoutReady = !checking && !unavailable && window.WWStoreAvailability?.isOrderingAllowed();
       guestForm.hidden = !checkoutReady || !guestAvailable;
       if (checkoutReady) displayedTotalCents = total + shipping - Math.abs(discount);
-      payments.hidden = !checkoutReady || guestAvailable;
+      checkoutUnavailable.hidden = !checkoutReady || guestAvailable;
+      document.getElementById('checkout-service-message').textContent = guestChecking ? 'Checking checkout availability…' : 'Online checkout is temporarily unavailable. Your cart is saved. Please try again.';
+      document.getElementById('checkout-retry').hidden = guestChecking;
       if (changed && !unavailable) {
         document.getElementById('cart-check-status').textContent =
           'Product prices have changed. The total above uses current prices.';

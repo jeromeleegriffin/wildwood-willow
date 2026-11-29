@@ -28,26 +28,14 @@ await Promise.all([
   verifyPage('/cart.html', /id="continue-shopping"/),
   verifyPage('/js/cart-return.js', /function restoreLink/),
   verifyPage('/cart.html', /Pick up in store \(free\)/),
+  verifyPage('/cart.html', /Save Order &amp; Continue to Payment/),
+  verifyPage('/cart.html', /id="checkout-unavailable"/),
   verifyPage('/admin/orders.html', /Mark ready for pickup/),
   verifyPage('/admin/test-order.html', /Store pickup/),
   ...['/inventory','/orders'].map(path => check(worker + path, async response => {
     assert.equal(response.status, 401, path);
     assert.deepEqual(await response.json(), {error:'Login required'});
   })),
-  ...[['/availability?product=arnica-aloe-cream','GET'],['/checkout','POST']].map(([path,method]) =>
-    check(worker + path, async response => {
-      assert.equal(response.status, 503, path);
-      assert.match((await response.json()).error, /paused/i);
-    }, method)
-  ),
-  check(storefront + '/content/settings/store-status.json', async response => {
-    assert.equal(response.status, 200);
-    assert.equal((await response.json()).mode, 'pause_orders');
-  }),
-  check(worker + '/health', async response => {
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {ok:true, mode:'test-only'});
-  }),
   check(worker + '/test-orders', async response => {
     assert.equal(response.status, 401);
     assert.deepEqual(await response.json(), {error:'Login required'});
@@ -57,3 +45,19 @@ await Promise.all([
   })
 ]);
 console.log('Live admin, inventory, checkout pause, and OAuth source protections passed.');
+
+const statusResponse=await fetch(storefront+'/content/settings/store-status.json',{cache:'no-store'});
+assert.equal(statusResponse.status,200);
+const settings=await statusResponse.json();
+assert.ok(['open','pause_orders','temporarily_closed'].includes(settings.mode));
+const healthResponse=await fetch(worker+'/health',{cache:'no-store'});
+assert.equal(healthResponse.status,200);
+const health=await healthResponse.json();
+assert.equal(health.ok,true);
+assert.ok(['guest-and-test','test-only'].includes(health.mode));
+const availability=await fetch(worker+'/availability?product=botanical-allergy-relief',{cache:'no-store'});
+assert.equal(availability.status,health.mode==='guest-and-test'?200:503);
+if(health.mode==='guest-and-test'){const stock=(await availability.json()).available;assert.ok(stock && typeof stock==='object');}
+const invalid=await fetch(worker+'/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+assert.equal(invalid.status,health.mode==='guest-and-test'&&settings.mode==='open'?400:503);
+console.log('Live checkout gate, availability and request validation passed without creating an order.');

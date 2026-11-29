@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {Script} from 'node:vm';
+const page=readFileSync(new URL('../cart.html',import.meta.url),'utf8');
+assert.match(page,/name="customerName"[^>]*required/);
+assert.match(page,/name="email"[^>]*required/);
+assert.match(page,/name="street"[^>]*required/);
+assert.match(page,/name="fulfillment"/);
+assert.match(page,/name="paymentMethod"[^>]*required/);
+assert.match(page,/Save Order &amp; Continue to Payment/);
+assert.doesNotMatch(page,/id="manual-payment"|Contact the store first to place your order/);
+assert.match(page,/guestForm.hidden = !checkoutReady \|\| !guestAvailable/);
+assert.match(page,/pay.hidden = !awaiting/);
+assert.match(page,/fetch\(ordersWorker \+ '\/checkout'/);
+for(const match of page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(match[1].trim())new Script(match[1]);
+console.log('Customer details precede payment; offline checkout fails closed; inline scripts parse.');
