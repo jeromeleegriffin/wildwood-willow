@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 const home=readFileSync(new URL('../admin/index.html',import.meta.url),'utf8');
 const orders=readFileSync(new URL('../admin/orders.html',import.meta.url),'utf8');
-assert.match(home,/href="orders.html">Orders/);
+assert.match(home,/href="orders.html"[^>]*>Orders/);
 assert.doesNotMatch(home,/test-order\.html|New Test Order/);
 assert.match(orders,/Customer Orders/);
 assert.match(orders,/workers\.dev\/orders'/);
