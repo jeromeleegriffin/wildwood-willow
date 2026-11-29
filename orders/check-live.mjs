@@ -17,6 +17,7 @@ async function verifyPage(path, pattern) {
 await Promise.all([
   verifyPage('/admin/', /href="orders\.html"/),
   verifyPage('/admin/test-order.html', /Test order saved/),
+  verifyPage('/admin/orders.html', /Customer Orders/),
   verifyPage('/admin/orders.html', /id="count" class="badge"/),
   verifyPage('/admin/inventory', /Save count/),
   verifyPage('/js/catalog.js', /function displayPrice/),
@@ -71,3 +72,5 @@ assert.equal(invalid.status,health.mode==='guest-and-test'&&settings.mode==='ope
 console.log('Live checkout gate, availability and request validation passed without creating an order.');
 
 const lookup=await fetch(worker+'/order-status',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(lookup.status,400);
+
+for(const path of ['/admin/','/admin/orders.html']){const r=await fetch(storefront+path,{cache:'no-store'});assert.equal(r.status,200);assert.doesNotMatch(await r.text(),/href="test-order\.html"|New Test Order|Delete all test orders/);}

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Test Orders · Wildwood & Willow</title>
+<title>Orders · Wildwood & Willow</title>
 <style>
   body { max-width: 760px; margin: auto; padding: 20px; background: #f5f0e8; color: #263420; font: 16px/1.55 system-ui, sans-serif; }
   a { color: #314a2c; }
@@ -22,29 +22,18 @@
   input[type="checkbox"] { width: 1.2em; height: 1.2em; vertical-align: middle; }
   input[type="text"] { padding: 8px; max-width: 100%; box-sizing: border-box; }
 </style>
-<nav><a href="./">Administrator panel</a><a href="orders.html?view=real">Real orders</a><a href="orders.html">Test orders</a><a href="test-order.html">Create a test order</a></nav>
-<h1 class="orders-heading"><span id="orders-title">Test Orders</span> <span id="count" class="badge" hidden></span></h1>
-<p id="orders-description">Simulated orders for administrator review. Actual charge is $0.00.</p>
+<nav><a href="./">Administrator panel</a><a href="sales.html">Sales History</a><a href="inventory.html">Inventory</a></nav>
+<h1 class="orders-heading"><span id="orders-title">Customer Orders</span> <span id="count" class="badge" hidden></span></h1>
+<p id="orders-description">Confirm payment only after verifying it in Cash App or Venmo.</p>
 <div class="actions" id="actions">
   <button id="refresh">Refresh</button>
   <label><input id="unread" type="checkbox"> Unread only</label>
-  <button id="selected" class="danger" disabled>Delete selected</button>
-  <button id="all" class="danger" disabled>Delete all test orders</button>
 </div>
 <p id="message" role="status"></p>
 <div id="orders"></div>
 <script>
 const byId = id => document.getElementById(id);
-const real = new URLSearchParams(location.search).get('view') === 'real';
-const endpoint = 'https://wildwood-willow-orders.jeromeleegriffin.workers.dev/' + (real ? 'orders' : 'test-orders');
-if (real) {
-  document.title = 'Real Orders · Wildwood & Willow';
-  byId('orders-title').textContent = 'Real Orders';
-  byId('orders-description').textContent = 'Confirm payment only after verifying it in Cash App or Venmo.';
-  byId('selected').hidden = true;
-  byId('all').hidden = true;
-}
-const checked = new Set();
+const endpoint = 'https://wildwood-willow-orders.jeromeleegriffin.workers.dev/orders';
 let orders = [], openId, detail, busy = false;
 const statuses = {
   awaiting_payment:'Awaiting payment', payment_confirmed:'Payment confirmed',
@@ -81,7 +70,6 @@ function loadDetail(id) {
 }
 async function refresh() {
   orders = await request();
-  for (const id of checked) if (!orders.some(order => order.id === id)) checked.delete(id);
   if (openId && orders.some(order => order.id === openId)) detail = await loadDetail(openId);
   else { openId = undefined; detail = undefined; }
 }
@@ -106,14 +94,6 @@ function changeStatus(id, status, tracking) {
     await refresh();
   }, status==='cancelled'?'Order cancelled and removed.':'Order status updated.');
 }
-function remove(payload, label) {
-  if (!confirm(label + ' This permanently deletes the selected test records and their history.')) return;
-  run(async () => {
-    await request('', 'DELETE', {...payload, confirm:'DELETE TEST ORDERS'});
-    if (payload.all) checked.clear();
-    await refresh();
-  }, 'Test orders deleted.');
-}
 function showDetails(card, order, history) {
   const section = node('section');
   section.className = 'details';
@@ -124,14 +104,14 @@ function showDetails(card, order, history) {
     'Merchandise ' + money(order.subtotal_cents),
     'Discount ' + money(order.discount_cents) + (order.coupon ? ' (' + order.coupon + ')' : ''),
     order.fulfillment==='pickup'?'In-store pickup · no shipping charge':'Shipping ' + money(order.shipping_cents),
-    real && order.tax_cents ? 'Sales tax ' + money(order.tax_cents) : '', (real ? 'Total ' : 'Simulated total ') + money(order.total_cents),
-    real ? '' : 'Actual charge $0.00', 'Method ' + (order.payment_method === 'cashapp' ? 'Cash App' : 'Venmo'),
+    order.tax_cents ? 'Sales tax ' + money(order.tax_cents) : '', 'Total ' + money(order.total_cents),
+    'Method ' + (order.payment_method === 'cashapp' ? 'Cash App' : 'Venmo'),
     'Status ' + statusLabel(order), order.tracking_number ? 'Tracking ' + order.tracking_number : ''
   ].filter(Boolean).join('\n')));
   const actions = node('div');
   actions.className = 'actions';
-  if (order.status === 'awaiting_payment') actions.append(button(real ? 'Confirm payment' : 'Confirm simulated payment',() => {
-    if (!real || confirm('Have you verified that the customer’s payment was received?')) changeStatus(order.id,'payment_confirmed');
+  if (order.status === 'awaiting_payment') actions.append(button('Confirm payment',() => {
+    if (confirm('Have you verified that the customer’s payment was received?')) changeStatus(order.id,'payment_confirmed');
   }));
   if (order.status === 'payment_confirmed' && order.fulfillment==='pickup') {
     actions.append(button('Mark ready for pickup',()=>changeStatus(order.id,'ready_for_pickup')));
@@ -145,9 +125,9 @@ function showDetails(card, order, history) {
     actions.append(label,button('Mark shipped',() => changeStatus(order.id,'shipped',tracking.value)));
   }
   if (order.status === 'shipped') actions.append(button(order.fulfillment==='pickup'?'Mark picked up':'Mark completed',() => changeStatus(order.id,'completed')));
-  if (order.status === 'awaiting_payment' || order.status === 'cancelled' || (!real && order.status === 'payment_confirmed')) {
-    actions.append(button(order.status==='cancelled'?'Remove cancelled order':real ? 'Cancel & remove unpaid order' : 'Cancel & remove test order',() => {
-      if (confirm(real ? 'Confirm no payment was received. Permanently remove this order and release any reserved stock?' : 'Permanently remove this test order?')) changeStatus(order.id,'cancelled');
+  if (order.status === 'awaiting_payment' || order.status === 'cancelled') {
+    actions.append(button(order.status==='cancelled'?'Remove cancelled order':'Cancel & remove unpaid order',() => {
+      if (confirm('Confirm no payment was received. Permanently remove this order and release any reserved stock?')) changeStatus(order.id,'cancelled');
     }));
   }
   actions.append(button('Mark as unread',() => run(async () => {
@@ -164,13 +144,11 @@ function render() {
   const count = orders.filter(order => !order.first_viewed_at).length;
   byId('count').textContent = count + ' unread';
   byId('count').hidden = false;
-  byId('selected').disabled = !checked.size;
-  byId('all').disabled = !orders.length;
   byId('refresh').disabled = false;
   const list = byId('orders');
   list.replaceChildren();
   const visible = orders.filter(order => !byId('unread').checked || !order.first_viewed_at || order.id === openId);
-  if (!visible.length && !byId('message').textContent) list.append(node('p',byId('unread').checked ? 'No unread orders.' : (real ? 'No real orders yet.' : 'No test orders yet.')));
+  if (!visible.length && !byId('message').textContent) list.append(node('p',byId('unread').checked ? 'No unread orders.' : 'No customer orders yet.'));
   for (const order of visible) {
     const card = node('article');
     const title = node('h2',order.customer_name + ' ');
@@ -182,21 +160,6 @@ function render() {
     }
     const actions = node('div');
     actions.className = 'actions';
-    const checkbox = node('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = checked.has(order.id);
-    checkbox.onchange = () => {
-      if (checkbox.checked && checked.size >= 50) {
-        checkbox.checked = false;
-        byId('message').textContent = 'Select up to 50 test orders at a time.';
-        return;
-      }
-      if (checkbox.checked) checked.add(order.id); else checked.delete(order.id);
-      byId('selected').disabled = !checked.size;
-    };
-    const label = node('label',' Select');
-    label.prepend(checkbox);
-    if (!real) actions.append(label);
     actions.append(button(openId === order.id ? 'Close details' : 'Open order', () => run(async () => {
       if (openId === order.id) { openId = undefined; detail = undefined; return; }
       await loadDetail(order.id);
@@ -204,7 +167,6 @@ function render() {
       openId = order.id;
       await refresh();
     })));
-    if (!real) actions.append(button('Delete test order',() => remove({id:order.id},'Delete this test order?'),'danger'));
     card.append(title,node('p',order.id),node('p',date(order.created_at) + ' · ' + (order.fulfillment==='pickup'?'PICKUP · ':'SHIP · ') + statusLabel(order) + ' · ' + money(order.total_cents)),actions);
     if (openId === order.id && detail?.order.id === openId) showDetails(card,detail.order,detail.history);
     list.append(card);
@@ -212,8 +174,6 @@ function render() {
 }
 byId('unread').onchange = () => { if (!busy) render(); };
 byId('refresh').onclick = () => run(refresh);
-byId('selected').onclick = () => remove({ids:[...checked]},'Delete ' + checked.size + ' selected test orders?');
-byId('all').onclick = () => remove({all:true},'Delete all test orders?');
 run(refresh);
 </script>
 </html>

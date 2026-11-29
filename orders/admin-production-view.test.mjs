@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {Script} from 'node:vm';
+const home=readFileSync(new URL('../admin/index.html',import.meta.url),'utf8');
+const orders=readFileSync(new URL('../admin/orders.html',import.meta.url),'utf8');
+assert.match(home,/href="orders.html">Orders/);
+assert.doesNotMatch(home,/test-order\.html|New Test Order/);
+assert.match(orders,/Customer Orders/);
+assert.match(orders,/workers\.dev\/orders'/);
+assert.doesNotMatch(orders,/test-orders|test-order\.html|simulated|Delete all test orders/i);
+assert.match(orders,/Cancel & remove unpaid order/);
+for(const m of orders.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(m[1]);
+console.log('Admin defaults to customer orders; test controls removed; real fulfillment intact.');
