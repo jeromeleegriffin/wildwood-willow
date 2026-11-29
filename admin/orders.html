@@ -141,7 +141,7 @@ function showDetails(card, order, history) {
   card.append(section);
 }
 function render() {
-  const count = orders.filter(order => !order.first_viewed_at).length;
+  const count = orders.filter(order => order.status!=='cancelled' && !order.first_viewed_at).length;
   byId('count').textContent = count + ' unread';
   byId('count').hidden = false;
   byId('refresh').disabled = false;

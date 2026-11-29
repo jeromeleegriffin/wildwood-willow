@@ -36,6 +36,10 @@
       padding: 8px 10px; white-space: nowrap; text-decoration: none;
       box-shadow: 0 2px 8px rgba(0,0,0,.13);
     }
+    #ww-site-links #ww-orders-link { display:inline-flex; align-items:center; gap:6px; }
+    #ww-site-links #ww-orders-link.has-unread { background:#8b2926; color:#fff; border:2px solid #d5a756; padding:7px 9px; box-shadow:0 2px 9px rgba(139,41,38,.30); }
+    #ww-orders-count { min-width:18px; padding:1px 5px; border-radius:12px; background:#fff4d4; color:#6d271f; text-align:center; font-weight:800; font-variant-numeric:tabular-nums; }
+    #ww-orders-count[hidden] { display:none !important; }
     #ww-site-links button:focus-visible { outline: 2px solid #c17a4a; outline-offset: 3px; }
     #ww-preview-site[hidden] { display: none !important; }
     #ww-site-links[hidden] { display: none !important; }
@@ -62,7 +66,7 @@
 </head>
 <body>
   <nav id="ww-site-links" aria-label="Website and photo tools" hidden>
-    <a href="orders.html">Orders</a>
+    <a href="orders.html" id="ww-orders-link">Orders <span id="ww-orders-count" hidden aria-hidden="true"></span></a>
     <a href="sales.html">Sales History</a>
     <a href="inventory.html">Inventory</a>
     <a href="crop.html" title="Crop and center a product or service photo">Crop Photo</a>
@@ -146,5 +150,6 @@
   </script>
   <script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
   <script src="/admin/size-ids.js?v=1"></script>
+  <script src="/admin/order-notifications.js?v=1"></script>
 </body>
 </html>

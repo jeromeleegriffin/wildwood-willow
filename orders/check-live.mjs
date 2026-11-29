@@ -16,6 +16,8 @@ async function verifyPage(path, pattern) {
 
 await Promise.all([
   verifyPage('/admin/', /href="orders\.html"/),
+  verifyPage('/admin/', /id="ww-orders-count"/),
+  verifyPage('/admin/order-notifications.js?v=1', /setInterval\(refresh,30000\)/),
   verifyPage('/admin/test-order.html', /Test order saved/),
   verifyPage('/admin/orders.html', /Customer Orders/),
   verifyPage('/admin/orders.html', /id="count" class="badge"/),
