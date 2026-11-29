@@ -160,6 +160,7 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
   <button type="button" class="close-btn">Close</button>
  </section>
 </div>
+<script src="/js/cart-return.js?v=3"></script>
 <script>
 (function(){
  const categories=['Capsules','Tinctures','Teas','Topicals','Services'];
@@ -170,7 +171,9 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
  document.querySelectorAll('[data-category]').forEach(a=>{if(a.dataset.category===category)a.setAttribute('aria-current','page')});
  const list=document.getElementById('items');
  const pager=document.getElementById('catalog-pager'),prev=document.getElementById('prev-page'),next=document.getElementById('next-page');
- let allItems=[],page=0;
+ const requestedPage=Number(new URLSearchParams(location.search).get("page"));
+ let allItems=[],page=Number.isSafeInteger(requestedPage)&&requestedPage>0?requestedPage-1:0;
+ let requestedItem=new URLSearchParams(location.search).get("item");
  function pageCapacity(){
    if(innerWidth<760)return 4;
    const columns=Math.max(3,Math.min(7,Math.floor((Math.min(innerWidth,1600)-26)/210)));
@@ -229,7 +232,10 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
  function render(items){
    document.body.classList.remove('catalog-overflow');
    allItems=items;
+   if(items.length&&requestedItem){const index=items.findIndex(x=>x.slug===requestedItem);if(index>=0)page=Math.floor(index/perPage);requestedItem=null;}
    const pages=Math.max(1,Math.ceil(items.length/perPage));page=Math.max(0,Math.min(page,pages-1));
+   const listUrl="/category.html?"+new URLSearchParams({category,page:String(page+1)});
+   if(items.length)WWCartReturn.rememberList(listUrl);
    pager.hidden=pages<=1;prev.disabled=page===0;next.disabled=page===pages-1;
    document.getElementById('page-count').textContent=(page+1)+' of '+pages;
    list.replaceChildren();
@@ -244,7 +250,7 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
      const card=document.createElement(services?'button':'a');
      card.className='item';
      if(services){card.type='button';card.addEventListener('click',()=>openService(item))}
-     else card.href='product.html?p='+encodeURIComponent(item.slug)+'&type=products';
+     else card.href=WWCartReturn.productLink(item.slug,listUrl+'&item='+encodeURIComponent(item.slug));
      const photo=document.createElement('div');photo.className='photo';
      const cardPhoto=services ? item.image : (item.image_thumb || item.image_full || item.image);
      if(cardPhoto){

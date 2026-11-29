@@ -57,12 +57,15 @@
     <div class="pager" id="pager"></div>
   </div>
 
+  <script src="/js/cart-return.js?v=3"></script>
   <script>
     const data = { products: [], services: [] };
     const productCats = ['All', 'Capsules', 'Tinctures', 'Teas', 'Topicals', 'Home'];
-    let mode = 'products';
-    let currentCategory = 'All';
-    let currentPage = 1;
+    const browseParams=new URLSearchParams(location.search);
+    let mode = browseParams.get('mode')==='services'?'services':'products';
+    let currentCategory = productCats.includes(browseParams.get('category'))?browseParams.get('category'):'All';
+    let currentPage = Math.max(1,Math.min(10000,Number(browseParams.get('page'))||1));
+    let requestedItem=browseParams.get('item');
     const perPage = 2;
 
     async function init() {
@@ -70,6 +73,8 @@
         window.WWCatalog.list('products'),
         window.WWCatalog.list('services')
       ]);
+      document.getElementById("btn-products").classList.toggle("active",mode==="products");
+      document.getElementById("btn-services").classList.toggle("active",mode==="services");
       renderTabs();
       render();
     }
@@ -107,8 +112,11 @@
       if (mode === 'products' && currentCategory !== 'All') {
         items = items.filter(p => p.category === currentCategory);
       }
+      if(requestedItem&&items.length){const index=items.findIndex(x=>x.slug===requestedItem);if(index>=0)currentPage=Math.floor(index/perPage)+1;requestedItem=null;}
       const totalPages = Math.max(1, Math.ceil(items.length / perPage));
       currentPage = Math.max(1, Math.min(currentPage,totalPages));
+      const listUrl="/shop.html?"+new URLSearchParams({category:currentCategory,page:String(currentPage),mode});
+      if(items.length)WWCartReturn.rememberList(listUrl);
       const start = (currentPage - 1) * perPage;
       const pageItems = items.slice(start, start + perPage);
 
@@ -124,7 +132,7 @@
         const link = document.createElement('a');
         link.className = 'shop-card';
         link.href = mode === 'products'
-          ? 'product.html?p=' + encodeURIComponent(item.slug) + '&type=products'
+          ? WWCartReturn.productLink(item.slug,listUrl+'&item='+encodeURIComponent(item.slug))
           : 'category.html?category=Services&service=' + encodeURIComponent(item.slug);
         link.setAttribute('aria-label', mode === 'products'
           ? 'View product: ' + (item.title || 'Product')

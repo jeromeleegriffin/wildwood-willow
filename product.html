@@ -82,7 +82,7 @@
 </head>
 <body>
   <div class="product-page">
-    <a href="index.html" class="back">← Back</a>
+    <a href="index.html" id="product-back" class="back">← Back</a>
     <div id="product-photo" class="product-photo" hidden>
       <img id="product-img" alt="">
     </div>
@@ -102,20 +102,20 @@
       <p id="popup-item"></p>
       <div class="popup-btns">
         <a href="cart.html" id="product-cart-link" class="cart-btn">Go to Cart</a>
-        <button class="continue-btn" onclick="closePopup()">Continue Shopping</button>
+        <button class="continue-btn" onclick="WWCartReturn.goShopping(shoppingFallback)">Continue Shopping</button>
       </div>
     </div>
   </div>
 
-  <script src="/js/cart-return.js?v=2"></script>
+  <script src="/js/cart-return.js?v=3"></script>
   <script>
-    WWCartReturn.rememberProduct();
     const params = new URLSearchParams(location.search);
     const requestedSlug = params.get('p');
     const slug = requestedSlug?.split('__size__')[0];
     const requestedSize = params.get('size') || (requestedSlug?.includes('__size__')?requestedSlug.split('__size__')[1]:null);
     const folder = params.get('type') || 'products';
 
+    let shoppingFallback;
     async function loadProduct() {
       if (!slug || folder !== 'products') { showProductError(); return; }
       const data = await window.WWCatalog.document('products', slug);
@@ -124,12 +124,14 @@
         document.getElementById('add-to-cart-btn').disabled = true;
         return;
       }
+      shoppingFallback='/category.html?'+new URLSearchParams({category:data.category||'Capsules'});
+      WWCartReturn.rememberProduct(shoppingFallback);
       document.getElementById('product-title').textContent = data.title || '';
       const options=WWCatalog.choices(data);
       const selector=document.getElementById('size-select');
       document.getElementById('size-field').hidden=!data.variants?.length;
       selector.replaceChildren(...options.map(p=>{const o=document.createElement('option');o.value=p.slug;o.textContent=(p.size||'Standard')+' · $'+String(p.price).replace(/^\$/,'')+(WWCatalog.stock(p)===0?' (sold out)':'');return o;}));
-      const choose=()=>{document.getElementById('product-quantity').value='1';const p=options.find(p=>p.slug===selector.value);window.currentProduct=p;window.currentSlug=p?.slug;updatePurchase(p);WWCartReturn.rememberProduct(p?.slug);};
+      const choose=()=>{document.getElementById('product-quantity').value='1';const p=options.find(p=>p.slug===selector.value);window.currentProduct=p;window.currentSlug=p?.slug;updatePurchase(p);};
       selector.onchange=choose;
       const preferred=options.find(p=>requestedSize && p.slug===slug+'__size__'+requestedSize);
       const available=preferred||options.find(p=>WWCatalog.stock(p)>0);if(available)selector.value=available.slug;

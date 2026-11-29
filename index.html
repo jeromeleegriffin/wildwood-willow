@@ -342,7 +342,7 @@
         const displayPrice = item.folder === 'products' ? WWCatalog.displayPrice(item) : item.price;
         const priceHtml = displayPrice ? '<div class="price">'+String(displayPrice).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</div>' : '';
         const isService = item.folder === 'services';
-        const link = `product.html?p=${item.slug}&type=${item.folder}`;
+        const link = `product.html?p=${encodeURIComponent(item.slug)}&type=${item.folder}&return=%2Findex.html`;
         const actionAttrs = isService
           ? `role="button" tabindex="0" data-service-slug="${item.slug}" aria-label="Learn more about ${item.title || 'service'}"`
           : `onclick="location.href='${link}'"`;
