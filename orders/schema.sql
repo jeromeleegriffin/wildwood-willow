@@ -5,3 +5,8 @@ CREATE TABLE IF NOT EXISTS order_events (id INTEGER PRIMARY KEY AUTOINCREMENT, o
 CREATE INDEX IF NOT EXISTS orders_unread ON orders(first_viewed_at,created_at);
 
 CREATE INDEX IF NOT EXISTS orders_test_unread ON orders(is_test,first_viewed_at,created_at);
+
+CREATE TABLE IF NOT EXISTS cancelled_order_ids (id TEXT PRIMARY KEY);
+CREATE TRIGGER IF NOT EXISTS prevent_cancelled_order_replay BEFORE INSERT ON orders
+WHEN EXISTS (SELECT 1 FROM cancelled_order_ids WHERE id=NEW.id)
+BEGIN SELECT RAISE(ABORT,'Order was cancelled'); END;

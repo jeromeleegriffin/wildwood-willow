@@ -98,6 +98,7 @@ export async function submitGuestOrder(request, env, {fetchCatalog = fetch, date
     } catch (error) {
       const concurrent = await findOrder(env.DB,id);
       if (concurrent) return replay(concurrent,input);
+      if (String(error?.message).includes('Order was cancelled')) return response({error:'This order was cancelled. Start a new checkout.'},409);
       if (String(error?.message).includes('Insufficient or unconfirmed stock')) {
         return response({error:'Stock changed. Review the quantities in your cart.'},409);
       }

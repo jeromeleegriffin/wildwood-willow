@@ -41,7 +41,7 @@ function orderMessage(order,kind,adminAddresses) {
     ...(!customer && adminAddresses.length > 1 ? {bcc:adminAddresses.slice(1)} : {}),
     subject:(customer ? 'Order received: ' : 'New online order: ') + order.id,
     text:lines.join('\n'),
-    html:lines.map(line=>line.startsWith('Return to your order: ')?'<p><a href="'+safe(line.slice(22))+'">View order / resume payment</a></p>':'<p>'+safe(line)+'</p>').join('')
+    html:lines.map(line=>line.startsWith('Return to your order: ')?'<p><a href="'+safe(line.slice('Return to your order: '.length))+'">View order / resume payment</a></p>':'<p>'+safe(line)+'</p>').join('')
   };
 }
 

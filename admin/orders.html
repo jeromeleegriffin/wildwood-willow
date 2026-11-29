@@ -104,7 +104,7 @@ function changeStatus(id, status, tracking) {
   run(async () => {
     await request('/status', 'POST', {id, status, tracking});
     await refresh();
-  }, 'Order status updated.');
+  }, status==='cancelled'?'Order cancelled and removed.':'Order status updated.');
 }
 function remove(payload, label) {
   if (!confirm(label + ' This permanently deletes the selected test records and their history.')) return;
@@ -145,9 +145,9 @@ function showDetails(card, order, history) {
     actions.append(label,button('Mark shipped',() => changeStatus(order.id,'shipped',tracking.value)));
   }
   if (order.status === 'shipped') actions.append(button(order.fulfillment==='pickup'?'Mark picked up':'Mark completed',() => changeStatus(order.id,'completed')));
-  if (order.status === 'awaiting_payment' || (!real && order.status === 'payment_confirmed')) {
-    actions.append(button(real ? 'Cancel unpaid order' : 'Cancel test order',() => {
-      if (confirm(real ? 'Cancel this unpaid order and release its reserved stock?' : 'Cancel this test order?')) changeStatus(order.id,'cancelled');
+  if (order.status === 'awaiting_payment' || order.status === 'cancelled' || (!real && order.status === 'payment_confirmed')) {
+    actions.append(button(order.status==='cancelled'?'Remove cancelled order':real ? 'Cancel & remove unpaid order' : 'Cancel & remove test order',() => {
+      if (confirm(real ? 'Confirm no payment was received. Permanently remove this order and release any reserved stock?' : 'Permanently remove this test order?')) changeStatus(order.id,'cancelled');
     }));
   }
   actions.append(button('Mark as unread',() => run(async () => {

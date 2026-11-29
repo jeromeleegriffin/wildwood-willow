@@ -109,6 +109,7 @@ assert.equal(sql.prepare('SELECT order_id FROM order_events').get().order_id,'TE
 console.log('Passed: authorization, shipping boundaries, coupons, two payment methods, zero charges, retry, unread state, history, status conflicts, tracking, cancellation and all test deletion modes with real-order protection.');
 
 sql.exec(readFileSync(new URL('./inventory.sql', import.meta.url), 'utf8'));
+sql.exec(readFileSync(new URL('./email-outbox.sql', import.meta.url), 'utf8'));
 sql.exec("INSERT INTO inventory(product_slug,on_hand) VALUES ('fixture',2)");
 const {savePendingOrder} = await import('./save-pending-order.mjs');
 const fixture = {id:'ORDER-FIXTURE',customerName:'Fixture',email:'fixture@example.com',
@@ -156,3 +157,14 @@ assert.deepEqual({...current},{product_slug:'new-fixture',on_hand:4,reserved:2,a
 console.log('Inventory admin passed: login, initialization, reservation protection, and stale count rejection.');
 
 const pickupOrder=await call('','POST',{...order('cashapp'),fulfillment:'pickup'});assert.equal(pickupOrder[0],201);const pid=pickupOrder[1].order.id;assert.equal(pickupOrder[1].order.shipping_cents,0);assert.equal((await call('/status','POST',{id:pid,status:'payment_confirmed'}))[0],200);assert.equal((await call('/status','POST',{id:pid,status:'shipped',tracking:'WRONG'}))[0],400);assert.equal((await call('/status','POST',{id:pid,status:'ready_for_pickup'}))[0],200);assert.equal((await call('/status','POST',{id:pid,status:'completed'}))[0],200);
+
+const cancelFixture={...fixture,id:'ORDER-CANCEL-FIXTURE',items:[{slug:'fixture',qty:1}]};
+await savePendingOrder(DB,cancelFixture,Math.floor(Date.now()/1000)+300);
+assert.equal(sql.prepare("SELECT reserved FROM inventory WHERE product_slug='fixture'").get().reserved,1);
+assert.equal((await real('/status','POST',{id:cancelFixture.id,status:'cancelled'}))[0],200);
+assert.equal((await real('/detail?id='+cancelFixture.id))[0],404);
+assert.equal(sql.prepare("SELECT reserved FROM inventory WHERE product_slug='fixture'").get().reserved,0);
+for(const table of ['inventory_holds','order_events','order_email_outbox'])assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM '+table+' WHERE order_id=?').get(cancelFixture.id).n,0);
+await assert.rejects(savePendingOrder(DB,cancelFixture,Math.floor(Date.now()/1000)+300),/Order was cancelled/);
+assert.equal((await call('/detail?id='+second))[0],404);
+console.log('Cancel and remove passed: stock released, dependent records removed, paid orders protected, replay blocked.');

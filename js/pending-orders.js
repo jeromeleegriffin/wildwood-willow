@@ -25,6 +25,7 @@
   try{
    const res=await fetch(api+'/order-status',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({id})});
    const data=await res.json();if(n!==serial)return false;
+   if(res.status===404){ids=ids.filter(x=>x!==id);try{localStorage.setItem(key,JSON.stringify(ids));}catch{} active=null;clearTimeout(timer);by('guest-receipt').hidden=true;throw Error('This order is no longer available. Do not send payment.');}
    if(!res.ok)throw Error(data.error||'Unable to check order.');
    remember(id);show(data.order);by('recover-status').textContent='';return true;
   }catch(error){if(n===serial){by('recover-order').open=true;by('recover-status').textContent=error.message||'Unable to check order. Please try again.';}return false;}

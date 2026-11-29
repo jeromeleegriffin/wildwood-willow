@@ -71,6 +71,21 @@ if ((realOrders || u.pathname.startsWith('/test-orders/')) && orderRoute === '/s
   const id = String(b.id);
   const existing = await db.prepare('SELECT fulfillment FROM orders WHERE '+orderFilter+' AND id=?').bind(id).first();
   if(!existing) return out({error:'Order not found'},404);
+  if(b.status==='cancelled'){
+    // Cancel and purge in one atomic batch; a racing payment confirmation cannot be deleted.
+    const eligible=orderFilter+" AND id=? AND status IN ("+(realOrders?"'awaiting_payment','cancelled'":"'awaiting_payment','payment_confirmed','cancelled'")+")";
+    const cancelled=orderFilter+" AND id=? AND status='cancelled'";
+    const statements=[db.prepare("UPDATE orders SET status='cancelled' WHERE "+eligible).bind(id)];
+    if(realOrders){
+      statements.push(db.prepare("INSERT OR IGNORE INTO cancelled_order_ids(id) SELECT id FROM orders WHERE "+cancelled).bind(id));
+      statements.push(db.prepare("DELETE FROM inventory_holds WHERE order_id IN (SELECT id FROM orders WHERE "+cancelled+")").bind(id));
+      statements.push(db.prepare("DELETE FROM order_email_outbox WHERE order_id IN (SELECT id FROM orders WHERE "+cancelled+")").bind(id));
+    }
+    statements.push(db.prepare("DELETE FROM order_events WHERE order_id IN (SELECT id FROM orders WHERE "+cancelled+")").bind(id));
+    statements.push(db.prepare("DELETE FROM orders WHERE "+cancelled).bind(id));
+    const results=await db.batch(statements);
+    return results.at(-1).meta.changes?out({ok:true,removed:true}):out({error:'Paid or completed orders cannot be cancelled and removed.'},409);
+  }
   const pickup = existing.fulfillment==='pickup';
   if(b.status==='ready_for_pickup'){if(!pickup)return out({error:'Not a pickup order'},400);b.status='shipped';}
   else if(pickup && b.status==='shipped')return out({error:'Mark ready for pickup instead'},400);

@@ -36,6 +36,7 @@ await Promise.all([
   verifyPage('/cart', /id="recover-order-form"/),
   verifyPage('/js/pending-orders.js?v=1', /function paymentAllowed/),
   verifyPage('/admin/orders.html', /Mark ready for pickup/),
+  verifyPage('/admin/orders.html', /Cancel & remove unpaid order/),
   verifyPage('/admin/test-order.html', /Store pickup/),
   ...['/inventory','/orders'].map(path => check(worker + path, async response => {
     assert.equal(response.status, 401, path);
