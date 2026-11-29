@@ -19,8 +19,8 @@ p.api.goShopping();assert.equal(p.location.destination,topical);
 const direct=page('/product?p=tea');assert.equal(direct.api.rememberProduct('/category?category=Teas'),'/category?category=Teas');
 const legacy=page('/cart','https://wwbotanicals.org/product?p=cream');legacy.api.restoreLink([{slug:'cream',category:'Topicals'}]);assert.equal(legacy.links['continue-shopping'].href,'/category?category=Topicals&item=cream');
 const fromHome=page('/cart','https://wwbotanicals.org/');fromHome.api.restoreLink([{slug:'cream',shoppingOrigin:topical}]);assert.equal(fromHome.links['continue-shopping'].href,topical);
-const persisted=new Map();page(topical,'',new Map(),persist).api.rememberList(topical);
-const newTab=page('/cart','',new Map(),persist);newTab.api.restoreLink();assert.equal(newTab.links['continue-shopping'].href,topical);
+const persisted=new Map();page(topical,'',new Map(),persisted).api.rememberList(topical);
+const newTab=page('/cart','',new Map(),persisted);newTab.api.restoreLink();assert.equal(newTab.links['continue-shopping'].href,topical);
 const external=page('/cart?return=https%3A%2F%2Fevil.example%2Fcategory%3Fcategory%3DTopicals','',new Map(),new Map(),false);external.api.restoreLink();assert.equal(external.links['continue-shopping'].href,'/shop');
 const shop=page('/shop.html?category=Capsules&page=3');assert.equal(shop.api.safeList(shop.location.href),'/shop?category=Capsules&page=3');
 for(const name of ['product','cart','category','shop','index']){
