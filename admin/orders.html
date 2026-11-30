@@ -27,6 +27,7 @@
 <p id="orders-description">Confirm payment only after verifying it in Cash App or Venmo.</p>
 <div class="actions" id="actions">
   <button id="refresh">Refresh</button>
+  <button type="button" id="ww-order-sound" hidden>Enable order sound</button>
   <label><input id="unread" type="checkbox"> Unread only</label>
 </div>
 <p id="message" role="status"></p>
@@ -174,6 +175,8 @@ function render() {
 }
 byId('unread').onchange = () => { if (!busy) render(); };
 byId('refresh').onclick = () => run(refresh);
+if(new URLSearchParams(location.search).get('unread')==='1')byId('unread').checked=true;
 run(refresh);
 </script>
+<script src="/admin/order-notifications.js?v=2"></script>
 </html>
