@@ -1,6 +1,8 @@
 ---
 title: Arnica Aloe Cream
 price: $8.00
+variants: []
+quantity_available: 3
 description: Soothing relief for sore muscles and minor aches.
 featured: true
 category: Topicals
