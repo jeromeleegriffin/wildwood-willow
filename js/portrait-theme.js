@@ -11,7 +11,7 @@
       if(!response.ok)throw Error('Theme unavailable');
       const settings=await response.json();
       if(id!==request)return;
-      if(['forest-gold','christmas','purple-rain'].includes(settings.theme))root.setAttribute(key,settings.theme);
+      if(['forest-gold','christmas','purple-rain','new-year'].includes(settings.theme))root.setAttribute(key,settings.theme);
       else root.removeAttribute(key);
     }catch{
       if(id===request)root.removeAttribute(key);
