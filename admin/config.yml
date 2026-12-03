@@ -66,6 +66,7 @@ collections:
               - { label: "Valentine’s Day", value: valentine }
               - { label: "Easter", value: easter }
               - { label: "Mother’s Day", value: mothers-day }
+              - { label: "Memorial Day", value: memorial-day }
             hint: "Changes the homepage on narrow portrait screens only. Computers and landscape screens keep the original design. Publish to apply the selection."
       - file: content/settings/store-status.json
         label: Website Availability
