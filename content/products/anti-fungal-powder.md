@@ -1,7 +1,8 @@
 ---
 title: Anti Fungal Powder
 price: $3.00
-quantity_available: 1
+variants: []
+quantity_available: 2
 description: Sprinkle in shoes, socks and on feet to help with the outbreaks of Athletes feet. May be mixed with a small amount of water for Ringworm and Tine Versicolor.
 featured: false
 category: Topicals
