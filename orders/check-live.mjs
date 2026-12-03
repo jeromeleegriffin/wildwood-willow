@@ -15,17 +15,19 @@ async function verifyPage(path, pattern) {
 }
 
 await Promise.all([
-  verifyPage('/', /portrait-theme\.css\?v=4/),
+  verifyPage('/', /portrait-theme\.css\?v=5/),
   verifyPage('/admin/config.yml', /label: Phone Portrait Theme/),
   verifyPage('/admin/config.yml', /value: christmas/),
   verifyPage('/admin/config.yml', /value: purple-rain/),
   verifyPage('/admin/config.yml', /value: new-year/),
+  verifyPage('/admin/config.yml', /value: valentine/),
+  check(storefront+'/images/valentine-hd.webp',async response=>{assert.equal(response.status,200);assert.match(response.headers.get('content-type')||'',/image\/webp/);assert.equal((await response.arrayBuffer()).byteLength,291534);}),
   check(storefront+'/images/new-year-hd.webp',async response=>{assert.equal(response.status,200);assert.match(response.headers.get('content-type')||'',/image\/webp/);assert.equal((await response.arrayBuffer()).byteLength,488600);}),
   check(storefront+'/images/purple-rain-hd.webp',async response=>{assert.equal(response.status,200);assert.match(response.headers.get('content-type')||'',/image\/webp/);assert.equal((await response.arrayBuffer()).byteLength,284938);}),
   check(storefront+'/images/christmas-hd.webp',async response=>{assert.equal(response.status,200);assert.match(response.headers.get('content-type')||'',/image\/webp/);assert.equal((await response.arrayBuffer()).byteLength,110852);}),
-  verifyPage('/css/portrait-theme.css?v=4', /orientation:portrait/),
-  verifyPage('/js/portrait-theme.js?v=4', /portrait-theme\.json/),
-  check(storefront+'/content/settings/portrait-theme.json',async response=>{assert.equal(response.status,200);assert.ok(['original','forest-gold','christmas','purple-rain','new-year'].includes((await response.json()).theme));}),
+  verifyPage('/css/portrait-theme.css?v=5', /orientation:portrait/),
+  verifyPage('/js/portrait-theme.js?v=5', /portrait-theme\.json/),
+  check(storefront+'/content/settings/portrait-theme.json',async response=>{assert.equal(response.status,200);assert.ok(['original','forest-gold','christmas','purple-rain','new-year','valentine'].includes((await response.json()).theme));}),
   check(storefront+'/images/forest-gold-hd.webp',async response=>{assert.equal(response.status,200);assert.match(response.headers.get('content-type')||'',/image\/webp/);assert.equal((await response.arrayBuffer()).byteLength,189542);}),
   verifyPage('/admin/', /href="orders\.html"/),
   verifyPage('/admin/', /id="ww-orders-count"/),

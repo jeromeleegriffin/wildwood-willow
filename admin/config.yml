@@ -63,6 +63,7 @@ collections:
               - { label: "Christmas", value: christmas }
               - { label: "Purple Rain", value: purple-rain }
               - { label: "New Year’s", value: new-year }
+              - { label: "Valentine’s Day", value: valentine }
             hint: "Changes the homepage on narrow portrait screens only. Computers and landscape screens keep the original design. Publish to apply the selection."
       - file: content/settings/store-status.json
         label: Website Availability
