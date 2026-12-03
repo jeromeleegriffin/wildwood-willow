@@ -1,40 +1,40 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inventory · Wildwood & Willow</title>
+<title>Inventory Management · Wildwood & Willow</title>
 <style>
-  body { max-width: 640px; margin: auto; padding: 20px; background: #f5f0e8; color: #263420; font: 16px/1.5 system-ui,sans-serif; }
-  a { color: #314a2c; }
-  form { background: #fff; border-radius: 10px; padding: 16px; margin: 14px 0; }
-  h2 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
-  button,input { font: inherit; padding: 8px 12px; }
-  button { border: 0; border-radius: 6px; background: #3e4f32; color: white; }
-  button:disabled { opacity: .6; }
-  label { display: block; margin-bottom: 8px; }
-  input { width: 5em; margin-left: 4px; }
-  .missing { color: #805215; }
+*{box-sizing:border-box} body{max-width:960px;margin:auto;padding:16px;background:#f5f0e8;color:#263420;font:16px/1.4 system-ui,sans-serif}
+a{color:#314a2c} nav{font-size:.9rem} header{text-align:center;margin:20px 0 14px} h1{font-size:1.6rem;margin:0} header p{margin:4px 0;color:#59654f;font-size:.9rem}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap} input,button{font:inherit;min-height:44px} input{border:1px solid #a4af9a;border-radius:8px;padding:8px 10px;min-width:0;color:#263420;background:white} #search{flex:1;min-width:140px}
+button{border:1px solid #3e4f32;border-radius:8px;background:#3e4f32;color:white;padding:8px 14px;cursor:pointer} button.secondary{color:#314a2c;background:white} button:disabled{opacity:.55;cursor:default} button:focus-visible,input:focus-visible{outline:3px solid #b88d43;outline-offset:2px}
+#inventory-summary,#message{font-size:.9rem;margin:8px 0} #message:empty{display:none} #message{padding:9px;background:white;border-radius:8px} .group{margin:18px 0 0;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:#45573b}
+.cards{display:grid;gap:9px;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
+.stock-card{background:#fff;border:1px solid #e3e5da;border-radius:12px;padding:13px;min-width:0;box-shadow:0 2px 5px #2634200a} .stock-card h3{margin:0 0 8px;font-size:1rem;overflow-wrap:anywhere}
+.stock-row{display:flex;align-items:center;gap:12px} .metric{flex:1;min-width:0} .metric span{display:block;font-size:.76rem;color:#64705f} .metric strong{font-size:1.4rem;line-height:1.2;display:block;font-variant-numeric:tabular-nums} .metric strong.unset{font-size:1rem;color:#805215}
+.status{font-size:.83rem;font-weight:600;margin:7px 0 0;color:#3d642c} .status.missing{color:#805215} .status.sold{color:#a02d29} .hint{font-size:.8rem;color:#805215;margin:5px 0 0}
+.editor{margin-top:10px;border-top:1px solid #e5e8df;padding-top:9px}.editor label{font-size:.85rem;display:block;margin-bottom:6px}.stepper,.actions{display:flex;gap:8px;align-items:center}.stepper input{width:100%;flex:1;text-align:center;font-size:1.25rem}.stepper button{min-width:44px;font-size:1.2rem}.actions{margin-top:8px}.actions button{flex:1}.feedback{font-size:.85rem;color:#805215;margin:5px 0 0}.feedback:empty{display:none}
+[hidden]{display:none!important}
 </style>
+</head><body>
 <nav><a href="./">Administrator panel</a> · <a href="orders.html?view=real">Real orders</a></nav>
-<h1>Inventory</h1>
-<p>Enter the physical count on hand, including units reserved for unpaid orders.</p>
-<button id="refresh" type="button">Refresh inventory</button>
-<p id="inventory-summary" aria-live="polite"></p>
-<p id="message" role="status"></p>
+<header><h1>Inventory Management</h1><p>Wildwood &amp; Willow Botanicals</p></header>
+<p style="font-size:.9rem">Tap Edit to change the physical stock on hand. Include items reserved for unpaid orders. Saving updates the live store.</p>
+<div class="toolbar"><input id="search" type="search" placeholder="Search products…" aria-label="Search products" disabled><button id="refresh" class="secondary" type="button">Refresh</button></div>
+<p id="inventory-summary" aria-live="polite"></p><p id="message" role="status"></p>
 <div id="products"></div>
 <script src="/js/catalog.js?v=5"></script>
 <script>
 const endpoint = 'https://wildwood-willow-orders.jeromeleegriffin.workers.dev/inventory';
 const byId = id => document.getElementById(id);
-const list = byId('products');
-const message = byId('message');
-let busy = false;
-
+const list = byId('products'), message = byId('message'), search = byId('search');
+let busy = false, loaded = false, records = [], editing = null;
 async function inventory(payload) {
   const user = JSON.parse(localStorage.getItem('sveltia-cms.user') || 'null');
   if (user?.backendName !== 'github' || !user.token) throw Error('Sign in through the administrator panel, then return here.');
   const response = await fetch(endpoint, {
-    method:payload ? 'POST' : 'GET',
+    method:payload ? 'POST' : 'GET', cache:'no-store',
     headers:{Authorization:'Bearer ' + user.token, ...(payload ? {'Content-Type':'application/json'} : {})},
     body:payload ? JSON.stringify(payload) : undefined
   });
@@ -43,76 +43,101 @@ async function inventory(payload) {
   return result;
 }
 
+
+function el(tag, text, className) {
+  const n=document.createElement(tag); if(text!==undefined)n.textContent=text; if(className)n.className=className; return n;
+}
+function button(text, action, secondary=false) {
+  const b=el('button',text,secondary?'secondary':''); b.type='button'; b.onclick=action; return b;
+}
 function setBusy(value) {
-  busy = value;
-  document.querySelectorAll('button,input').forEach(control => { control.disabled = value; });
+  busy=value;
+  document.querySelectorAll('#products button,#products input,#search,#refresh').forEach(c=>c.disabled=value);
+  search.disabled=value||!loaded;
 }
-
-function card(product, stock) {
-  const form = document.createElement('form');
-  const title = document.createElement('h2');
-  title.textContent = product.title || product.slug;
-  const current = document.createElement('p');
-  current.textContent = stock ? stock.on_hand + ' on hand · ' + stock.reserved + ' reserved · ' + stock.available + ' available' : 'Stock count needed';
-  if (!stock) current.className = 'missing';
-  const oldCount = String(product.quantity_available ?? '').trim();
-  if (!stock && /^\d{1,4}$/.test(oldCount)) {
-    current.textContent += ' · Previous catalog count: ' + Number(oldCount) + ' (verify before saving)';
+function metric(label,value,unset=false) {
+  const n=el('div',undefined,'metric'); n.append(el('span',label),el('strong',String(value),unset?'unset':''));return n;
+}
+function card(product,stock) {
+  const box=el('article',undefined,'stock-card');
+  const title=el('h3',product.title||product.slug); box.append(title);
+  const row=el('div',undefined,'stock-row');
+  const oldCount=String(product.quantity_available??'').trim();
+  const prior=/^\d{1,4}$/.test(oldCount)?Number(oldCount):null;
+  const edit=button('Edit',()=>{
+    if(busy)return;
+    if(editing && editing!==product.slug && !confirm('Discard the unsaved quantity for the other product?'))return;
+    editing=product.slug; render();
+    document.getElementById('active-count')?.focus();
+  },true);
+  edit.setAttribute('aria-label','Edit '+title.textContent);
+  row.append(metric('On hand',stock?stock.on_hand:'Not set',!stock),metric('Reserved',stock?stock.reserved:'—'),edit);
+  box.append(row,el('p',stock?(stock.available>0?stock.available+' available for sale':stock.on_hand>0?'All stock reserved':'Sold out'):'Quantity needs to be entered','status '+(!stock?'missing':stock.available===0?'sold':'')));
+  if(!stock&&prior!==null)box.append(el('p','Previous count: '+prior+' · Confirm before saving','hint'));
+  if(editing!==product.slug)return box;
+  edit.hidden=true;
+  const form=el('form',undefined,'editor'),label=el('label','On hand (physical stock)');
+  label.htmlFor='active-count';
+  const count=el('input');Object.assign(count,{id:'active-count',type:'number',inputMode:'numeric',min:String(stock?.reserved??0),max:'9999',step:'1',required:true,value:String(stock?.on_hand??prior??'')});
+  const stepper=el('div',undefined,'stepper');
+  const step=delta=>{if(busy)return;const n=count.valueAsNumber;count.value=String(Math.max(Number(count.min),Math.min(9999,(Number.isInteger(n)?n:0)+delta)));};
+  const minus=button('−',()=>step(-1),true),plus=button('+',()=>step(1),true);minus.setAttribute('aria-label','Decrease count');plus.setAttribute('aria-label','Increase count');stepper.append(minus,count,plus);
+  const actions=el('div',undefined,'actions'),cancel=button('Cancel',()=>{editing=null;render();},true),save=el('button','Save quantity');save.type='submit';actions.append(cancel,save);
+  const feedback=el('p',undefined,'feedback');feedback.setAttribute('role','status');
+  form.append(label,stepper,actions,feedback);box.append(form);
+  form.onsubmit=async event=>{
+    event.preventDefault();if(busy)return;
+    const onHand=count.valueAsNumber;
+    if(!Number.isInteger(onHand)||onHand<Number(count.min)||onHand>9999){feedback.textContent='Enter a valid whole count, at least the reserved quantity.';return;}
+    setBusy(true);feedback.textContent='Saving…';
+    try{
+      await inventory({slug:product.slug,onHand,expectedOnHand:stock?.on_hand??null});
+      editing=null;
+      // Immediately reflect the confirmed write, then reload authoritative stock and reservations.
+      const record=records.find(r=>r.product.slug===product.slug);
+      if(record)record.stock={product_slug:product.slug,on_hand:onHand,reserved:stock?.reserved??0,available:onHand-(stock?.reserved??0)};
+      render();message.textContent='Saved '+title.textContent+'.';
+      try{await refresh();}catch{message.textContent+=' Saved to live inventory. Tap Refresh to confirm current availability.';}
+    }catch(error){feedback.textContent=error.message;}
+    finally{setBusy(false);}
+  };
+  return box;
+}
+function render(){
+  const q=search.value.trim().toLowerCase(), groups=new Map();
+  for(const r of records){
+    const p=r.product;
+    if(p.slug!==editing && q && ![p.title,p.category,p.slug,p.size].some(v=>String(v??'').toLowerCase().includes(q)))continue;
+    const name=r.featured?'Featured products':p.category||'Other products';
+    if(!groups.has(name))groups.set(name,[]);groups.get(name).push(r);
   }
-  const label = document.createElement('label');
-  label.textContent = 'On hand';
-  const count = document.createElement('input');
-  Object.assign(count,{type:'number',inputMode:'numeric',min:String(stock?.reserved ?? 0),max:'9999',step:'1',required:true});
-  if (stock) count.value = stock.on_hand;
-  const submit = document.createElement('button');
-  submit.textContent = 'Save count';
-  const feedback = document.createElement('p');
-  feedback.setAttribute('role','status');
-  label.append(count);
-  form.append(title,current,label,submit,feedback);
-  form.addEventListener('submit',async event => {
-    event.preventDefault();
-    if (busy) return;
-    const onHand = count.valueAsNumber;
-    setBusy(true);
-    feedback.textContent = 'Saving…';
-    try {
-      await inventory({slug:product.slug,onHand,expectedOnHand:stock?.on_hand ?? null});
-      message.textContent = 'Saved count for ' + title.textContent + '.';
-      try { await refresh(); } catch { message.textContent += ' Tap Refresh inventory to reload the list.'; }
-    } catch (error) {
-      feedback.textContent = error.message;
-    } finally {
-      setBusy(false);
-    }
-  });
-  return form;
-}
-
-async function refresh() {
-  const [catalog,data] = await Promise.all([WWCatalog.list('products'),inventory()]);
-  const existing = new Map(data.inventory.map(row => [row.product_slug,row]));
-  if (!catalog.length) throw Error('No catalog products could be loaded.');
-  const ordered = catalog.flatMap(WWCatalog.choices).sort((first,second) => Number(existing.has(first.slug)) - Number(existing.has(second.slug)));
-  const missing = ordered.filter(product => !existing.has(product.slug)).length;
-  byId('inventory-summary').textContent = missing + ' of ' + ordered.length + ' products still need a count.';
-  list.replaceChildren(...ordered.map(product => card(product,existing.get(product.slug))));
-}
-
-byId('refresh').onclick = async () => {
-  if (busy) return;
-  setBusy(true);
-  message.textContent = 'Loading inventory…';
-  try {
-    await refresh();
-    message.textContent = '';
-  } catch (error) {
-    message.textContent = error.message;
-  } finally {
-    setBusy(false);
+  const headings=[...groups.keys()].sort((a,b)=>a==='Featured products'?-1:b==='Featured products'?1:a.localeCompare(b));
+  list.replaceChildren();
+  for(const name of headings){
+    const section=el('section'),h=el('h2',(name==='Featured products'?'★ ':'')+name,'group'),cards=el('div',undefined,'cards');
+    for(const r of groups.get(name))cards.append(card(r.product,r.stock));
+    section.append(h,cards);list.append(section);
   }
+  if(!headings.length)list.append(el('p','No matching products.'));
+  const missing=records.filter(r=>!r.stock).length;
+  byId('inventory-summary').textContent=records.length+' stock items · '+missing+' need a count';
+  if(busy)setBusy(true);
+}
+async function refresh(){
+  const [catalog,data]=await Promise.all([WWCatalog.list('products'),inventory()]);
+  if(!catalog.length)throw Error('No catalog products could be loaded.');
+  const existing=new Map(data.inventory.map(row=>[row.product_slug,row]));
+  const featured=new Set(catalog.filter(p=>p.featured!=='false').slice(0,4).map(p=>p.slug));
+  records=catalog.flatMap(p=>WWCatalog.choices(p).map(product=>({product,stock:existing.get(product.slug),featured:featured.has(p.slug)})));
+  loaded=true;render();
+}
+search.oninput=()=>{if(editing){const current=byId('active-count');const draft=current?.value;render();const replacement=byId('active-count');if(replacement&&draft!==undefined)replacement.value=draft;}else render();};
+byId('refresh').onclick=async()=>{
+  if(busy)return;if(editing&&!confirm('Discard the unsaved quantity and refresh?'))return;
+  editing=null;setBusy(true);message.textContent='Loading inventory…';
+  try{await refresh();message.textContent='';}catch(error){message.textContent=error.message;}finally{setBusy(false);}
 };
 byId('refresh').click();
 </script>
 <script src="/admin/order-notifications.js?v=2"></script>
-</html>
+</body></html>

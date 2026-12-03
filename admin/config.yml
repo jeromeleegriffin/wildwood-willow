@@ -21,12 +21,12 @@ collections:
         name: variants
         widget: list
         required: false
-        hint: "Optional. Enter the size and its price. Inventory is tracked separately for each size."
+        hint: "Optional. Enter the size and its price. Set stock counts for each size on Inventory Management in the administrator panel."
         fields:
           - { name: id, widget: hidden, default: "" }
           - { label: Size, name: size, widget: string, hint: "Example: 4 oz" }
           - { label: Price in dollars, name: price, widget: string, pattern: ['^[0-9]{1,6}([.][0-9]{1,2})?$', 'Enter a dollar amount such as 16.99'] }
-      - { label: Quantity Available, name: quantity_available, widget: number, value_type: int, min: 0, max: 9999, step: 1, hint: "Legacy catalog count. Use the Inventory page for physical counts used by guest checkout and order reservations." }
+      - { name: quantity_available, widget: hidden, required: false } # Legacy counts retained for confirmation in Inventory only
       - { label: Description, name: description, widget: text }
       - { label: Featured, name: featured, widget: boolean, default: false }
       - { label: Category, name: category, widget: select, options: ["Capsules", "Tinctures", "Teas", "Topicals", "Home"] }
