@@ -61,6 +61,7 @@ collections:
               - { label: "Original Botanical", value: original }
               - { label: "Forest & Gold", value: forest-gold }
               - { label: "Christmas", value: christmas }
+              - { label: "Purple Rain", value: purple-rain }
             hint: "Changes the homepage on narrow portrait screens only. Computers and landscape screens keep the original design. Publish to apply the selection."
       - file: content/settings/store-status.json
         label: Website Availability
