@@ -87,7 +87,8 @@
     finally{running=false;}
   }
   CMS.registerEventListener({name:'preSave',handler:async({entry})=>{
-    if(entry.get('collection')!=='products'||entry.get('newRecord')!==true)return;
+    if(entry.get('collection')!=='products')return;
+    if(entry.get('newRecord')!==true){drafts.delete(entry.get('slug'));return;}
     if(running||pending)throw Error('Finish the previous product’s inventory update in Inventory Management or retry it first.');
     const product=productRows(entry);drafts.delete(product.slug);
     const items=await askCounts(product);drafts.set(product.slug,{...product,items});
