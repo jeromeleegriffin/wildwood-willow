@@ -16,12 +16,12 @@ collections:
     slug: "{{slug}}"
     fields:
       - { label: Title, name: title, widget: string }
-      - { label: Price, name: price, widget: string, hint: "For multiple sizes enter the lowest size price here." }
+      - { label: Price, name: price, widget: string, hint: "For multiple sizes enter the lowest size price here. When publishing a new product, enter starting stock in the inventory step." }
       - label: Sizes & Prices
         name: variants
         widget: list
         required: false
-        hint: "Optional. Enter the size and its price. Set stock counts for each size on Inventory Management in the administrator panel."
+        hint: "Optional. Enter the size and its price. Enter starting stock for each size when publishing a new product. Use Inventory Management for later stock changes."
         fields:
           - { name: id, widget: hidden, default: "" }
           - { label: Size, name: size, widget: string, hint: "Example: 4 oz" }
