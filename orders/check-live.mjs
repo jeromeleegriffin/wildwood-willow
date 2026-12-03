@@ -15,6 +15,12 @@ async function verifyPage(path, pattern) {
 }
 
 await Promise.all([
+  verifyPage('/', /portrait-theme\.css\?v=1/),
+  verifyPage('/admin/config.yml', /label: Phone Portrait Theme/),
+  verifyPage('/css/portrait-theme.css?v=1', /orientation:portrait/),
+  verifyPage('/js/portrait-theme.js?v=1', /portrait-theme\.json/),
+  check(storefront+'/content/settings/portrait-theme.json',async response=>{assert.equal(response.status,200);assert.ok(['original','forest-gold'].includes((await response.json()).theme));}),
+  check(storefront+'/images/forest-gold-hd.webp',async response=>{assert.equal(response.status,200);assert.match(response.headers.get('content-type')||'',/image\/webp/);assert.equal((await response.arrayBuffer()).byteLength,189542);}),
   verifyPage('/admin/', /href="orders\.html"/),
   verifyPage('/admin/', /id="ww-orders-count"/),
   verifyPage('/admin/order-notifications.js?v=2', /setInterval\(refresh,10000\)/),

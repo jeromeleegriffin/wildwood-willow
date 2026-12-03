@@ -48,6 +48,19 @@ collections:
   - name: settings
     label: Site Settings
     files:
+      - file: content/settings/portrait-theme.json
+        label: Website Theme
+        name: portrait_theme
+        format: json
+        fields:
+          - label: Phone Portrait Theme
+            name: theme
+            widget: select
+            default: forest-gold
+            options:
+              - { label: "Original Botanical", value: original }
+              - { label: "Forest & Gold", value: forest-gold }
+            hint: "Changes the homepage on narrow portrait screens only. Computers and landscape screens keep the original design. Publish to apply the selection."
       - file: content/settings/store-status.json
         label: Website Availability
         name: store_status
