@@ -1,6 +1,6 @@
 ---
 title: Simply Balanced for Her
-price: '12'
+price: $12
 variants: []
 quantity_available: 3
 description: Support for hormonal balance, menopausal symptoms, menstrual issues.
