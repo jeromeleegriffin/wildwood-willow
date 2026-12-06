@@ -1,6 +1,7 @@
 ---
 title: Twilight Herb Garden
-price: '3.00'
+price: $3
+variants: []
 quantity_available: 3
 description: Comforting tea blend pairs Chamomile with Valerian, mint, and lavender to unwind and ease.
 featured: false
