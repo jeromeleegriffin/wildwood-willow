@@ -82,10 +82,14 @@
   <script src="/js/store-status.js?v=7" defer></script>
   <script src="/js/catalog.js?v=7"></script>
 <style>
-.ww-batch{font-size:clamp(.66rem,1.65vw,.78rem);line-height:1.15;font-weight:700;letter-spacing:.01em;white-space:normal;overflow-wrap:normal}
-.ww-batch.available{color:#416537}.ww-batch.waiting{color:#875b37}.ww-batch.unknown{color:#706b62}
-.product-page .ww-batch{font-size:.82rem;text-align:center;padding:3px 4px}
-.product-page .ww-batch.waiting{background:#f3e8d7;border-radius:6px}
+.ww-batch-inline{font-size:.72em;font-weight:700;color:#416537;white-space:nowrap}
+.ww-batch-inline.waiting{color:#875b37}
+.ww-price-row{display:flex;align-items:baseline;justify-content:center;gap:3px;min-width:0;white-space:nowrap}
+.ww-batch-inline{flex:0 0 auto}
+.ww-batch-full{display:none}.ww-batch-short{display:inline}
+@media(min-width:760px){.ww-batch-full{display:inline}.ww-batch-short{display:none}}
+.product-page .ww-price-row{justify-content:space-between;flex:0 0 auto;min-width:0}
+.product-page .ww-batch-inline{font-size:clamp(.62rem,2.4vw,.78rem)}
 </style>
 </head>
 <body>
@@ -97,8 +101,7 @@
     <div id="product-no-photo" class="product-no-photo">Product photo coming soon</div>
     <h1 id="product-title"></h1>
     <label id="size-field" hidden>Size <select id="size-select" style="font:inherit;padding:6px;border:1px solid #b8945e;border-radius:6px;max-width:100%"></select></label>
-    <div class="price" id="product-price"></div>
-    <div id="ww-batch-status" class="ww-batch" role="status" hidden></div>
+    <div class="ww-price-row"><div class="price" id="product-price"></div><span id="ww-batch-status" class="ww-batch-inline" role="status" hidden></span></div>
     <p id="product-desc"></p>
     <p class="price-help" id="price-help" hidden>This product is not yet available to order online because its price hasn't been set. Please contact the store for details.</p>
     <label id="quantity-fields" hidden>Quantity <input id="product-quantity" type="number" inputmode="numeric" min="1" step="1" value="1" style="width:5em"></label>
@@ -158,9 +161,10 @@
       const addButton = document.getElementById('add-to-cart-btn');
       const stock = window.WWCatalog.stock(data);
       const batch=document.getElementById('ww-batch-status');
-      batch.className='ww-batch '+WWCatalog.batchClass(data);
-      batch.textContent=stock===0?'More Goodness to Come · Check back for our next batch.':WWCatalog.batchStatus(data);
-      batch.hidden=false;
+      batch.className='ww-batch-inline '+WWCatalog.batchClass(data);
+      batch.textContent=WWCatalog.batchStatus(data);
+      batch.hidden=stock===null || data.variants===null;
+      if(stock===0)batch.title='Currently unavailable. Check back for our next batch.';else batch.removeAttribute('title');
       if (stock === 0) {
         addButton.disabled = true;
         addButton.textContent = 'Currently Unavailable';

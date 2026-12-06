@@ -201,10 +201,14 @@
 <link rel="stylesheet" href="/css/portrait-theme.css?v=10" media="(max-width: 759px) and (orientation: portrait)">
   <script src="/js/portrait-theme.js?v=10" defer></script>
 <style>
-.ww-batch{font-size:clamp(.66rem,1.65vw,.78rem);line-height:1.15;font-weight:700;letter-spacing:.01em;white-space:normal;overflow-wrap:normal}
-.ww-batch.available{color:#416537}.ww-batch.waiting{color:#875b37}.ww-batch.unknown{color:#706b62}
-.product-page .ww-batch{font-size:.82rem;text-align:center;padding:3px 4px}
-.product-page .ww-batch.waiting{background:#f3e8d7;border-radius:6px}
+.ww-batch-inline{font-size:.72em;font-weight:700;color:#416537;white-space:nowrap}
+.ww-batch-inline.waiting{color:#875b37}
+.ww-price-row{display:flex;align-items:baseline;justify-content:center;gap:3px;min-width:0;white-space:nowrap}
+.ww-batch-inline{flex:0 0 auto}
+.ww-batch-full{display:none}.ww-batch-short{display:inline}
+@media(min-width:760px){.ww-batch-full{display:inline}.ww-batch-short{display:none}}
+.product-page .ww-price-row{justify-content:space-between;flex:0 0 auto;min-width:0}
+.product-page .ww-batch-inline{font-size:clamp(.62rem,2.4vw,.78rem)}
 </style>
 </head>
 <body class="store-home">
@@ -354,7 +358,7 @@
         const displayPrice = item.folder === 'products' ? WWCatalog.displayPrice(item) : item.price;
         const priceHtml = displayPrice ? '<div class="price">'+String(displayPrice).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</div>' : '';
         const isService = item.folder === 'services';
-        const batchHtml = !isService && WWCatalog.stock(item)!==0 ? '<div class="ww-batch '+WWCatalog.batchClass(item)+'">'+WWCatalog.batchStatus(item)+'</div>' : '';
+        const batchHtml = !isService && WWCatalog.batchClass(item)==='available' ? "<span class=\"ww-batch-inline\" title=\"Fresh Batch Available!\"><span class=\"ww-batch-full\">Fresh Batch Available!</span><span class=\"ww-batch-short\">Fresh Batch!</span></span>" : '';
         const link = `/product?p=${encodeURIComponent(item.slug)}&type=${item.folder}&return=%2F`;
         const actionAttrs = isService
           ? `role="button" tabindex="0" data-service-slug="${item.slug}" aria-label="Learn more about ${item.title || 'service'}"`
@@ -363,8 +367,7 @@
           <div class="card" ${actionAttrs}>
             ${imgHtml}
             <h3>${item.title || ''}</h3>
-            ${priceHtml}
-            ${batchHtml}
+            ${batchHtml ? priceHtml.replace('class="price"','class="price ww-price-row"').replace('</div>',batchHtml+'</div>') : priceHtml}
             <p>${item.description || ''}</p>
             <span class="arrow">${isService ? 'ⓘ' : '→'}</span>
           </div>
