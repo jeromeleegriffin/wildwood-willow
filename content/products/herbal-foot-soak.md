@@ -1,6 +1,7 @@
 ---
 title: Herbal Foot Soak
-price: '3.00'
+price: $3
+variants: []
 quantity_available: 3
 description: Allow yourself to wash away the stress of the day with an Herbal Foot Soak. A blend of herbs to assist with circulation and strain.
 featured: false
