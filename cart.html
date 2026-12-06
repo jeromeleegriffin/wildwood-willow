@@ -36,7 +36,7 @@
     .empty { text-align: center; padding: 40px 0; color: #888; }
   </style>
   <script src="/js/store-status.js?v=7" defer></script>
-  <script src="/js/catalog.js?v=5"></script>
+  <script src="/js/catalog.js?v=7"></script>
 </head>
 <body>
   <div class="cart-page">
@@ -324,7 +324,7 @@
         const amount = document.createElement('div');
         amount.className = 'price';
         amount.textContent = checking ? 'Checking current price…'
-          : stock === 0 ? 'Temporarily Sold Out'
+          : stock === 0 ? 'More Goodness to Come · Currently unavailable'
           : stock === null ? 'Stock not confirmed'
           : stock < requested.get(stored.slug) ? 'Only ' + stock + ' available. Reduce the cart quantity.'
           : price === null ? 'Unavailable or price not confirmed'

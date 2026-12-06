@@ -130,7 +130,13 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
 }
 </style>
   <script src="/js/store-status.js?v=7" defer></script>
-  <script src="/js/catalog.js?v=6"></script>
+  <script src="/js/catalog.js?v=7"></script>
+<style>
+.ww-batch{font-size:clamp(.66rem,1.65vw,.78rem);line-height:1.15;font-weight:700;letter-spacing:.01em;white-space:normal;overflow-wrap:normal}
+.ww-batch.available{color:#416537}.ww-batch.waiting{color:#875b37}.ww-batch.unknown{color:#706b62}
+.product-page .ww-batch{font-size:.82rem;text-align:center;padding:3px 4px}
+.product-page .ww-batch.waiting{background:#f3e8d7;border-radius:6px}
+</style>
 </head>
 <body>
 <header class="header">
@@ -262,6 +268,7 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
      const name=document.createElement('h2');name.textContent=item.title||'Item';
      info.append(name);
      if(!services&&WWCatalog.displayPrice(item)){const price=document.createElement('div');price.className='price';price.textContent=WWCatalog.displayPrice(item);info.append(price)}
+     if(!services&&WWCatalog.stock(item)!==0){const batch=document.createElement('div');batch.className='ww-batch '+WWCatalog.batchClass(item);batch.textContent=WWCatalog.batchStatus(item);info.append(batch);}
      const description=document.createElement('p');description.textContent=item.description||'';info.append(description);
      const action=document.createElement('span');action.className='action';action.textContent=services?'More information':'View product';info.append(action);
      card.append(photo,info);list.append(card);

@@ -175,10 +175,20 @@ function splitSku(sku){const parts=sku.split('__size__');return parts.length===1
   function displayPrice(item) {
     if(item?.variants===null)return 'Price on request';
     if(item?.variants?.length){
-      if(Object.hasOwn(item,'variantStock') && stock(item)===0)return 'Temporarily Sold Out';
+      if(Object.hasOwn(item,'variantStock') && stock(item)===0)return 'More Goodness to Come';
       return 'From $'+Math.min(...item.variants.map(v=>Number(v.price))).toFixed(2);
     }
-    return stock(item)===0?'Temporarily Sold Out':(item?.price||'');
+    return stock(item)===0?'More Goodness to Come':(item?.price||'');
   }
-  window.WWCatalog = {list, document, parse, image, stock, choices, displayPrice};
+  function batchStatus(item) {
+    const count = stock(item);
+    if(count === 0) return 'More Goodness to Come';
+    if(count === null || item?.variants === null) return 'Availability not confirmed';
+    return 'Fresh Batch Available!';
+  }
+  function batchClass(item) {
+    const count = stock(item);
+    return count === 0 ? 'waiting' : count > 0 && item?.variants !== null ? 'available' : 'unknown';
+  }
+  window.WWCatalog = {list, document, parse, image, stock, choices, displayPrice, batchStatus, batchClass};
 })();
