@@ -1,6 +1,7 @@
 ---
 title: Peaceful Sleep
-price: '3.00'
+price: $3
+variants: []
 quantity_available: 5
 description: A small amount of pulse points can calm, relax and ease into comfort.
 featured: false
