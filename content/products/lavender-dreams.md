@@ -1,6 +1,6 @@
 ---
 title: Lavender Dreams
-price: '8'
+price: $8
 variants: []
 quantity_available: 3
 description: Dead Sea & Mineral salt with exfoliating sugar paired with natural lavender scrubs away the day leaving your skin refreshed.
