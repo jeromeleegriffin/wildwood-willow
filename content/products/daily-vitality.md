@@ -1,6 +1,6 @@
 ---
 title: Daily Vitality
-price: '8'
+price: $8
 variants: []
 description: Support a healthy gut, parasitic control and may help inhibit tumor growth with one daily dose.
 featured: false
