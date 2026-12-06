@@ -1,6 +1,6 @@
 ---
 title: Clove & Clay Anti-fungal Cream
-price: '8'
+price: $8
 variants: []
 description: Nourishing relief from fungal issues such as athletes feet, tinea versicolor and other skin conditions.
 featured: false
