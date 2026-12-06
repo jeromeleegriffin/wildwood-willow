@@ -1,6 +1,6 @@
 ---
 title: Memory Elixir
-price: '8'
+price: $8
 variants: []
 description: Support for cognitive function, brain fog, and memory.
 featured: false
