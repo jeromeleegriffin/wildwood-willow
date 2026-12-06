@@ -1,6 +1,7 @@
 ---
 title: Spiced Apple Harvest
-price: '3.00'
+price: $3
+variants: []
 quantity_available: 3
 description: Rich, sun-ripened apples and warm bakery spices with a kick of ginger offers notes of a fresh baked pie in this Herbal Blend.
 featured: false
