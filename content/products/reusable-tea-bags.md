@@ -1,6 +1,7 @@
 ---
 title: Reusable Tea Bags
-price: '1.00'
+price: $1
+variants: []
 quantity_available: 17
 description: Fill with your botanical blend. When finished-remove contents, rinse and air dry.
 featured: false
