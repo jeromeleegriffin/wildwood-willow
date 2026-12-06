@@ -1,6 +1,7 @@
 ---
 title: Blueberry Lemon Tea
-price: '3.00'
+price: $3
+variants: []
 quantity_available: 2
 description: A blend of teas with Blueberry, Lemon and Honey.
 featured: false
