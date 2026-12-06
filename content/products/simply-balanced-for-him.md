@@ -1,6 +1,7 @@
 ---
 title: Simply Balanced for Him
-price: '12.00'
+price: $12
+variants: []
 quantity_available: 3
 description: Support for Prostate Health.
 featured: false
