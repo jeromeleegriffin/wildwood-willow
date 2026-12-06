@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Product - Wildwood & Willow</title>
+  <meta name="description" content="Explore botanical products from Wildwood &amp; Willow Botanicals in Ortonville, Minnesota.">
+  <link rel="canonical" id="product-canonical" href="https://wwbotanicals.org/product">
   <link rel="stylesheet" href="css/style.css">
   <style>
     /* Detail page fits the phone viewport; homepage styles are unchanged. */
@@ -187,6 +189,12 @@
         noPhoto.classList.add('is-visible');
       }
       document.title = (data.title || 'Product') + ' - Wildwood & Willow';
+      const canonical = new URL('/product', 'https://wwbotanicals.org');
+      canonical.searchParams.set('p', slug);
+      document.getElementById('product-canonical').href = canonical.href;
+      // Use existing catalog copy, never invent claims, prices or availability.
+      if (data.description) document.querySelector('meta[name="description"]').content = String(data.description).replace(/\s+/g, ' ').trim().slice(0, 160);
+
 
     }
 
