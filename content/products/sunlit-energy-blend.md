@@ -1,6 +1,7 @@
 ---
 title: Sunlit Energy Blend
-price: '3.00'
+price: $3
+variants: []
 quantity_available: 2
 description: Black with Yerba, blended with Orange, Lemon and Moringa.
 featured: false
