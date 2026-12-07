@@ -141,6 +141,7 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
 .product-page .ww-price-row{justify-content:space-between;flex:0 0 auto;min-width:0}
 .product-page .ww-batch-inline{font-size:clamp(.62rem,2.4vw,.78rem)}
 </style>
+<script>(()=>{const u=new URL("/category",'https://wwbotanicals.org');const p=new URLSearchParams(location.search),chosen=p.get('category')||'Capsules';u.searchParams.set('category',['Capsules','Tinctures','Teas','Topicals','Services'].find(c=>c.toLowerCase()===chosen.toLowerCase())||'Capsules');const n=Number(p.get('page'));if(Number.isInteger(n)&&n>1&&n<=10000)u.searchParams.set('page',String(n));const l=document.createElement('link');l.rel='canonical';l.href=u.href;document.head.append(l);})();</script>
 </head>
 <body>
 <header class="header">

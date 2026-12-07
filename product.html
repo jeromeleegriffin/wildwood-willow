@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Product - Wildwood & Willow</title>
   <meta name="description" content="Explore botanical products from Wildwood &amp; Willow Botanicals in Ortonville, Minnesota.">
-  <link rel="canonical" id="product-canonical" href="https://wwbotanicals.org/product">
+  <script>(()=>{const p=new URLSearchParams(location.search),s=p.get('p')?.split('__size__')[0];if(s&&/^[a-z0-9_-]+$/.test(s)&&(p.get('type')||'products')==='products'){const l=document.createElement('link');l.rel='canonical';l.id='product-canonical';l.href='https://wwbotanicals.org/product?p='+encodeURIComponent(s);document.head.append(l)}else{const m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.append(m)}})();</script>
   <link rel="stylesheet" href="css/style.css">
   <style>
     /* Detail page fits the phone viewport; homepage styles are unchanged. */
@@ -206,7 +206,7 @@
       document.title = (data.title || 'Product') + ' - Wildwood & Willow';
       const canonical = new URL('/product', 'https://wwbotanicals.org');
       canonical.searchParams.set('p', slug);
-      document.getElementById('product-canonical').href = canonical.href;
+      const preferredCanonical = document.getElementById('product-canonical'); if(preferredCanonical) preferredCanonical.href = canonical.href;
       // Use existing catalog copy, never invent claims, prices or availability.
       if (data.description) document.querySelector('meta[name="description"]').content = String(data.description).replace(/\s+/g, ' ').trim().slice(0, 160);
 
