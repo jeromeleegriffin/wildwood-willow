@@ -220,6 +220,10 @@
   #teresa-welcome .teresa-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;z-index:2;background:transparent}
   #teresa-welcome .teresa-stop{position:absolute;right:0;top:0;z-index:3;border:1px solid #fff;background:#38513b;color:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer}
   #teresa-welcome.is-playing>img{visibility:hidden}
+  @media (min-width:760px) and (min-height:761px){
+    .store-home #teresa-welcome>img{width:clamp(145px,17.5dvh,190px);height:clamp(145px,17.5dvh,190px)}
+    #teresa-welcome .teresa-play{font-size:12px}
+  }
 </style>
 <script defer src="/js/teresa-welcome.js?v=1"></script>
 </head>
