@@ -25,6 +25,10 @@
     .checkout-btn { background: #c17a4a; color: white; border: none; padding: 12px; border-radius: 20px; width: 100%; margin-top: 16px; font-size: 1rem; }
     #guest-checkout label { display: block; margin: 10px 0; }
     #guest-checkout input, #guest-checkout select { display: block; box-sizing: border-box; width: 100%; padding: 9px; font: inherit; }
+    #order-review { background:#fffdf8; border:1px solid #d9ccbb; border-radius:14px; padding:14px; margin:14px 0; overflow-wrap:anywhere; }
+    #order-review[hidden] { display:none; }
+    #order-review-summary { white-space:pre-line; line-height:1.5; }
+    #order-review h3 { color:#3e4f32; margin-top:0; }
     #guest-receipt { overflow-wrap:anywhere; background:#fffdf8; border:1px solid #d9ccbb; border-radius:14px; padding:14px 10px; margin:18px 0; container-type:inline-size; }
     #guest-receipt h3 { color:#3e4f32; margin:0 0 12px; }
     #guest-order-number { box-sizing:border-box; width:100%; padding:10px 4px; border:1px solid #c5b9ab; border-radius:6px; background:#f5f0e8; color:#3e4f32; font:600 clamp(7px,3.7cqw,12px)/1.5 monospace; text-align:center; }
@@ -53,7 +57,7 @@
     <div id="total" style="text-align:right; margin-top:12px; font-weight:bold;"></div>
     <form id="guest-checkout" hidden>
       <h3>Checkout</h3>
-      <p class="checkout-note">Enter your details and save your order first. You can then pay using Cash App or Venmo. No account on this website is required.</p>
+      <p class="checkout-note">Enter your details and choose Cash App or Venmo. Review your order before placing it. Nothing is sent to the shop until you select Place Order.</p>
       <label>Name<input name="customerName" autocomplete="name" maxlength="120" required></label>
       <label>Email<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
       <label>Phone <span>(optional)</span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
@@ -67,7 +71,14 @@
       <label>U.S. ZIP code<input name="postalCode" inputmode="numeric" pattern="[0-9]{5}(-[0-9]{4})?" autocomplete="postal-code" maxlength="20" required></label>
       </fieldset>
       <label>Payment method<select name="paymentMethod" required><option value="">Choose a method</option><option value="cashapp">Cash App</option><option value="venmo">Venmo</option></select></label>
-      <button class="checkout-btn" type="submit">Save Order &amp; Continue to Payment</button>
+      <button class="checkout-btn" type="submit" id="review-order">Review Order</button>
+      <section id="order-review" hidden aria-labelledby="order-review-title">
+        <h3 id="order-review-title">Review your order</h3>
+        <p id="order-review-summary"></p>
+        <p class="checkout-note">Your order has not been placed. Selecting Place Order sends it to the shop and emails your confirmation. You can then pay using your selected payment method.</p>
+        <button class="checkout-btn" type="button" id="place-order">Place Order</button>
+        <button type="button" id="edit-order" class="remove-btn">Edit order details</button>
+      </section>
       <p id="guest-status" role="status"></p>
     </form>
     <details id="recover-order">
@@ -105,7 +116,14 @@
     const guestButton = guestForm.querySelector('button[type="submit"]');
     let guestAvailable = false, guestChecking = true, guestSubmitting = false, displayedTotalCents = null;
     const checkoutRequests = new Map();
-    let reviewedQuote;
+    let reviewedQuote, orderReview;
+    const reviewPanel = document.getElementById("order-review");
+    const placeButton = document.getElementById("place-order");
+    const editButton = document.getElementById("edit-order");
+    function clearReview(){orderReview=undefined;reviewPanel.hidden=true;}
+    editButton.addEventListener("click",()=>{clearReview();guestForm.elements.customerName.focus();});
+    guestForm.addEventListener("input",()=>{if(!guestSubmitting){reviewedQuote=undefined;clearReview();}});
+    guestForm.addEventListener("change",()=>{if(!guestSubmitting){reviewedQuote=undefined;clearReview();}});
 
     async function refreshGuestAvailability() {
       guestChecking = true;
@@ -129,8 +147,7 @@
     }
     guestForm.elements.fulfillment.addEventListener('change',()=>{syncFulfillment();reviewedQuote=undefined;renderCart(readCart(),checkedSource!==JSON.stringify(readCart()));});
     syncFulfillment();
-    guestForm.addEventListener('submit', async event => {
-      event.preventDefault();
+    function checkoutSnapshot() {
       const cart = readCart();
       const source = JSON.stringify(cart);
       if (guestForm.hidden || guestSubmitting || !guestAvailable ||
@@ -146,8 +163,34 @@
       };
       const quoteKey = JSON.stringify(details);
       const expectedTotalCents = reviewedQuote?.key === quoteKey ? reviewedQuote.total : displayedTotalCents;
+      return {cart,source,details,quoteKey,expectedTotalCents,baseTotal:displayedTotalCents};
+    }
+    function showOrderReview(snapshot){
+      orderReview=snapshot;
+      const {cart,details,expectedTotalCents}=snapshot;
+      const address=details.address;
+      const items=cart.map((item,i)=>itemQty(item)+" × "+(checkedItems[i]?.current?.title||item.title||"Product"));
+      const delivery=details.fulfillment==="pickup"?"Pick up in store": [address.street,address.unit,[address.city,address.region,address.postalCode].filter(Boolean).join(" ")].filter(Boolean).join("\n");
+      document.getElementById("order-review-summary").textContent=[...items,"",details.customerName,details.email,delivery,"Payment: "+(details.paymentMethod==="venmo"?"Venmo":"Cash App"),details.coupon?"Coupon: "+details.coupon:"","Total to review: "+currency.format(expectedTotalCents/100),"Any applicable tax adjustment will be shown before the order is placed."].filter((v,i)=>v!==""||i===items.length).join("\n");
+      reviewPanel.hidden=false;
+      reviewPanel.scrollIntoView({block:"nearest"});
+    }
+    guestForm.addEventListener("submit",event=>{
+      event.preventDefault();
+      const snapshot=checkoutSnapshot();
+      if(!snapshot||!Number.isSafeInteger(snapshot.expectedTotalCents))return;
+      guestStatus.textContent="";
+      showOrderReview(snapshot);
+    });
+    placeButton.addEventListener("click",async()=>{
+      if(guestSubmitting||!orderReview||reviewPanel.hidden||!guestForm.reportValidity())return;
+      const snapshot=checkoutSnapshot();
+      if(!snapshot||snapshot.source!==orderReview.source||snapshot.quoteKey!==orderReview.quoteKey||snapshot.baseTotal!==orderReview.baseTotal||snapshot.expectedTotalCents!==orderReview.expectedTotalCents){
+        clearReview();guestStatus.textContent="Your cart or details changed. Select Review Order again before placing it.";return;
+      }
+      const {source,details,quoteKey,expectedTotalCents}=snapshot;
       guestSubmitting = true;
-      guestButton.disabled = true;
+      guestButton.disabled = true;placeButton.disabled=true;editButton.disabled=true;
       guestStatus.textContent = 'Saving your order…';
       try {
         const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(details)));
@@ -167,7 +210,8 @@
             await refreshCart();
             if (activeCoupon) await verifyCoupon();
             reviewedQuote = {key:quoteKey,total:data.totalCents};
-            throw new Error('Review the updated total of ' + currency.format(data.totalCents/100) + ' (sales tax ' + currency.format(data.taxCents/100) + '), then select Save Order & Continue to Payment again.');
+            clearReview();
+            throw new Error('The updated total is ' + currency.format(data.totalCents/100) + ' (sales tax ' + currency.format(data.taxCents/100) + '). No order was placed. Select Review Order, then Place Order to confirm the updated amount.');
           }
           throw new Error(data.error || 'Order could not be saved.');
         }
@@ -175,6 +219,7 @@
         WWPendingOrders.remember(order.id);
         await WWPendingOrders.open(order.id);
         checkoutRequests.delete(key);try{sessionStorage.removeItem(key);}catch{}
+        clearReview();reviewedQuote=undefined;
         guestForm.reset();syncFulfillment();
         if (JSON.stringify(readCart()) === source) saveCart([]);
         guestReceipt.scrollIntoView({block:'nearest'});
@@ -183,7 +228,7 @@
         guestStatus.textContent = error.message || 'Order could not be saved. Try again.';
       } finally {
         guestSubmitting = false;
-        guestButton.disabled = false;
+        guestButton.disabled = false;placeButton.disabled=false;editButton.disabled=false;
       }
     });
     let activeCoupon = '', couponRules = [], couponReady = false, couponRequest = 0;
@@ -361,6 +406,7 @@
       const checkoutReady = !checking && !unavailable && window.WWStoreAvailability?.isOrderingAllowed();
       guestForm.hidden = !checkoutReady || !guestAvailable;
       if (checkoutReady) displayedTotalCents = total + shipping - Math.abs(discount);
+      if (!guestSubmitting && orderReview && (guestForm.hidden || orderReview.source !== JSON.stringify(cart) || orderReview.baseTotal !== displayedTotalCents || orderReview.details.coupon !== activeCoupon)) clearReview();
       checkoutUnavailable.hidden = !checkoutReady || guestAvailable;
       document.getElementById('checkout-service-message').textContent = guestChecking ? 'Checking checkout availability…' : 'Online checkout is temporarily unavailable. Your cart is saved. Please try again.';
       document.getElementById('checkout-retry').hidden = guestChecking;
