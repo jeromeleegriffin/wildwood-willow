@@ -82,7 +82,7 @@
       <p id="guest-status" role="status"></p>
     </form>
     <details id="recover-order">
-      <summary>Return to an existing order / Pay an unpaid order</summary>
+      <summary>View a previous order / Pay an unpaid order</summary>
       <form id="recover-order-form"><label for="recover-order-id">Order number from your confirmation email</label><input id="recover-order-id" required placeholder="ORDER-…" autocomplete="off"><button type="submit">Find Order</button></form>
       <p id="recover-status" role="status"></p>
     </details>
@@ -105,7 +105,7 @@
   </div>
 
   <script src="/js/cart-return.js?v=4"></script>
-  <script src="/js/pending-orders.js?v=2"></script>
+  <script src="/js/pending-orders.js?v=3"></script>
   <script>
     WWCartReturn.restoreLink(readCart());
     let checkedItems = [];
