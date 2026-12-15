@@ -23,6 +23,7 @@
     .checkout-note { color: #665b50; text-align: center; font-size: .8rem; line-height: 1.35; margin-top: 8px; }
     .checkout-btn:disabled { opacity: .55; cursor: not-allowed; }
     .checkout-btn { background: #c17a4a; color: white; border: none; padding: 12px; border-radius: 20px; width: 100%; margin-top: 16px; font-size: 1rem; }
+    #guest-checkout input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
     #guest-checkout label { display: block; margin: 10px 0; }
     #guest-checkout input, #guest-checkout select { display: block; box-sizing: border-box; width: 100%; padding: 9px; font: inherit; }
     #order-review { background:#fffdf8; border:1px solid #d9ccbb; border-radius:14px; padding:14px; margin:14px 0; overflow-wrap:anywhere; }
@@ -56,6 +57,7 @@
     </form>
     <div id="total" style="text-align:right; margin-top:12px; font-weight:bold;"></div>
     <form id="guest-checkout" hidden>
+      <p id="clipboard-help" hidden style="font-size:0.85em">Having trouble pasting? Tap a field and use your keyboard’s clipboard button. If needed, open this page in your regular browser using the browser menu. Your cart may not transfer between browsers.</p>
       <h3>Checkout</h3>
       <p class="checkout-note">Enter your details and choose Cash App or Venmo. Review your order before placing it. Nothing is sent to the shop until you select Place Order.</p>
       <label>Name<input name="customerName" autocomplete="name" maxlength="120" required></label>
@@ -111,6 +113,7 @@
     let checkedItems = [];
     const ordersWorker = 'https://wildwood-willow-orders.jeromeleegriffin.workers.dev';
     const guestForm = document.getElementById('guest-checkout');
+    if (/FBAN|FBAV|FB_IAB|Instagram/i.test(navigator.userAgent)) document.getElementById('clipboard-help').hidden = false;
     const guestReceipt = document.getElementById('guest-receipt');
     const guestStatus = document.getElementById('guest-status');
     const guestButton = guestForm.querySelector('button[type="submit"]');
