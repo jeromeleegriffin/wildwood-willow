@@ -221,7 +221,7 @@
         checkoutRequests.delete(key);try{sessionStorage.removeItem(key);}catch{}
         clearReview();reviewedQuote=undefined;
         guestForm.reset();syncFulfillment();
-        if (JSON.stringify(readCart()) === source) saveCart([]);
+        if (JSON.stringify(readCart()) === source) { clearCoupon(); saveCart([]); }
         guestReceipt.scrollIntoView({block:'nearest'});
         guestStatus.textContent = '';
       } catch (error) {
@@ -255,6 +255,7 @@
       const request=++couponRequest;
       couponReady=false;
       couponStatus.textContent='Checking coupon…';
+      clearReview();
       try{
         const res=await fetch('https://raw.githubusercontent.com/jeromeleegriffin/wildwood-willow/main/content/settings/coupons.json?v='+Date.now(),{cache:'no-store'});
         if(!res.ok)throw Error('Unavailable');
@@ -405,6 +406,7 @@
           : ' · Subtotal: ' + currency.format(total/100) + ' · ' + (pickup?'Pickup: ':'Shipping: ') + (shipping && discount>=0 ? currency.format(shipping/100) : 'Free') + (discount>0 ? ' · Coupon: −'+currency.format(discount/100) : '') + ' · Total: ' + currency.format((total+shipping-Math.abs(discount))/100));
       const checkoutReady = !checking && !unavailable && window.WWStoreAvailability?.isOrderingAllowed();
       guestForm.hidden = !checkoutReady || !guestAvailable;
+      guestButton.disabled = guestSubmitting;
       if (checkoutReady) displayedTotalCents = total + shipping - Math.abs(discount);
       if (!guestSubmitting && orderReview && (guestForm.hidden || orderReview.source !== JSON.stringify(cart) || orderReview.baseTotal !== displayedTotalCents || orderReview.details.coupon !== activeCoupon)) clearReview();
       checkoutUnavailable.hidden = !checkoutReady || guestAvailable;
