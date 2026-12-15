@@ -23,14 +23,14 @@
   by('guest-receipt').hidden=false;by('guest-order-number').value=order.id;
   const empty=document.querySelector('#cart-items .empty');if(empty)empty.hidden=true;
   by('guest-receipt-title').textContent=awaiting?'Order saved • Awaiting payment':'Your saved order';
-  by('guest-order-detail').textContent=(order.fulfillment==='pickup'?'In-store pickup':'Shipping')+'\nTotal: '+amount+'\n'+(awaiting?'Items held until '+new Date(order.holdExpiresAt*1000).toLocaleString()+'.\n'+(order.totalCents===0?'No payment is required. Contact the shop to confirm your order.':order.paymentMethod==='cashapp'?'The amount is included in the payment link. Paste the copied order number into the payment note if needed.':'The amount and order number are included in the Venmo payment link. Check both before paying.')+' If you already paid, do not pay again; the shop verifies payment manually.':order.status==='awaiting_payment'?'The payment window has expired. Do not send payment. Contact the store if you already paid; otherwise place a new order.':'Status: '+order.status.replaceAll('_',' '));
+  by('guest-order-detail').textContent=(order.fulfillment==='pickup'?'Delivery method: In-store pickup':'Delivery method: Shipping')+'\nOrder total: '+amount+'\n'+(awaiting?'Items held until '+new Date(order.holdExpiresAt*1000).toLocaleString()+'.\n'+(order.totalCents===0?'No payment is required. Contact the shop to confirm your order.':order.paymentMethod==='cashapp'?'The amount is included in the payment link. Paste the copied order number into the payment note if needed.':'The amount and order number are included in the Venmo payment link. Check both before paying.')+' If you already paid, do not pay again; the shop verifies payment manually.':order.status==='awaiting_payment'?'The payment window has expired. Do not send payment. Contact the store if you already paid; otherwise place a new order.':'Status: '+order.status.replaceAll('_',' '));
   const pay=by('guest-pay');if(link)pay.href=link;else pay.removeAttribute('href');pay.textContent='Pay '+amount+' with '+method;pay.hidden=!link;
   by('copy-payment-amount').hidden=!link;
   showOptions(order.id);clearTimeout(timer);if(awaiting)timer=setTimeout(()=>{pay.hidden=true;open(order.id);},Math.max(0,order.holdExpiresAt*1000-Date.now()+50));
  }
  async function open(raw){
   const id=normalize(raw),n=++serial;
-  by('guest-pay').hidden=true;by('copy-payment-amount').hidden=true;by('recover-status').textContent='Checking order status…';
+  by('guest-receipt').hidden=true;by('guest-pay').hidden=true;by('copy-payment-amount').hidden=true;by('guest-copy-status').textContent='';by('recover-status').textContent='Checking order status…';
   if(!valid(id)){by('recover-status').textContent='Enter your complete order number.';return false;}
   try{
    const res=await fetch(api+'/order-status',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({id})});
@@ -60,7 +60,11 @@
   });
   const fromEmail=normalize(new URLSearchParams(location.hash.slice(1)).get('order'));
   if(valid(fromEmail)){history.replaceState(null,'',location.pathname+location.search);by('recover-order-id').value=fromEmail;open(fromEmail);}
-  else if(ids.length)open(ids[0]);
+  else if(ids.length){
+   const recover=by('recover-order');
+   const saved=document.createElement('button');saved.type='button';saved.textContent='View most recent saved order';
+   saved.onclick=()=>open(ids[0]);recover.append(saved);
+  }
   window.addEventListener('pageshow',e=>{if(e.persisted&&active)open(active.id);});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active)open(active.id);});
  }
