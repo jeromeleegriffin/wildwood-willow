@@ -1,5 +1,5 @@
 ---
-title: Nerve Pain Relaxant
+title: Nerve Pain Relaxant – Capsules
 price: $12.00
 description: Herbal support for nerve discomfort and relaxation.
 featured: true

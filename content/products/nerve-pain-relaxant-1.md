@@ -1,5 +1,5 @@
 ---
-title: Nerve Pain Relaxant
+title: Nerve Pain Relaxant – Tincture
 price: $8
 quantity_available: 3
 description: Supports nerve pathways.
