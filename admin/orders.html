@@ -98,13 +98,13 @@ function changeStatus(id, status, tracking) {
 function showDetails(card, order, history) {
   const section = node('section');
   section.className = 'details';
-  section.append(node('h3',order.fulfillment==='pickup'?'Customer and store pickup':'Customer and shipping'), node('p',[order.customer_name,order.email,order.phone,order.shipping_address].filter(Boolean).join('\n')));
+  section.append(node('h3',order.fulfillment==='pickup'?'Customer and local pickup':'Customer and shipping'), node('p',[order.customer_name,order.email,order.phone,order.fulfillment==="pickup"?(order.shipping_address?.match(/^pickup:[a-z0-9-]+:(.+)$/)?.[1]||"Local pickup"):order.shipping_address].filter(Boolean).join('\n')));
   const items = node('ul');
   for (const item of JSON.parse(order.items_json)) items.append(node('li',item.qty + ' × ' + item.title + ' · ' + money(item.qty * item.price_cents)));
   section.append(node('h3','Items'),items,node('h3','Payment and fulfillment'),node('p',[
     'Merchandise ' + money(order.subtotal_cents),
     'Discount ' + money(order.discount_cents) + (order.coupon ? ' (' + order.coupon + ')' : ''),
-    order.fulfillment==='pickup'?'In-store pickup · no shipping charge':'Shipping ' + money(order.shipping_cents),
+    order.fulfillment==='pickup'?'Local pickup · no shipping charge':'Shipping ' + money(order.shipping_cents),
     order.tax_cents ? 'Sales tax ' + money(order.tax_cents) : '', 'Total ' + money(order.total_cents),
     'Method ' + (order.payment_method === 'cashapp' ? 'Cash App' : 'Venmo'),
     'Status ' + statusLabel(order), order.tracking_number ? 'Tracking ' + order.tracking_number : ''

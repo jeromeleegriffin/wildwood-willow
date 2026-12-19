@@ -158,7 +158,7 @@ assert.equal((await submit({...guest,requestId:crypto.randomUUID()})).status,409
 assert.equal(db.prepare('SELECT COUNT(*) AS n FROM order_events WHERE order_id=?').get(result.order.id).n,1);
 console.log('Guest submission passed: disabled gate, request limit, server pricing, safe receipt, concurrent retry, and stock conflict.');
 
-const sizedCatalog = url => url.endsWith('store-status.json') ? Response.json({mode:'open'}) : url.endsWith('sales-tax.json') ? Response.json({enabled:false}) : new Response('---\ntitle: Size fixture\nprice: 8.00\nvariants:\n  - id: small\n    size: Small\n    price: 8.00\n  - id: large\n    size: Large\n    price: 12.00\n---\n');
+const sizedCatalog = url => url.endsWith('local-pickup.json') ? Response.json({enabled:true,minimum:12,areas:[{id:'ortonville',label:'Ortonville, MN',zip:'56278',enabled:true},{id:'milbank',label:'Milbank, SD',zip:'57252',enabled:true}]}) : url.endsWith('store-status.json') ? Response.json({mode:'open'}) : url.endsWith('sales-tax.json') ? Response.json({enabled:false}) : new Response('---\ntitle: Size fixture\nprice: 8.00\nvariants:\n  - id: small\n    size: Small\n    price: 8.00\n  - id: large\n    size: Large\n    price: 12.00\n---\n');
 db.exec("INSERT INTO inventory(product_slug,on_hand) VALUES ('sized__size__small',1),('sized__size__large',2)");
 const sizedGuest={...guest,requestId:crypto.randomUUID(),items:[{slug:'sized__size__small',qty:1},{slug:'sized__size__large',qty:1}],expectedTotalCents:2800};
 const sizedSubmit=details=>submitGuestOrder(new Request('https://example.com/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(details)}),env,{fetchCatalog:sizedCatalog});
@@ -168,5 +168,7 @@ assert.deepEqual(stock('sized__size__large'),[2,1]);
 assert.equal((await sizedSubmit({...sizedGuest,requestId:crypto.randomUUID()})).status,409);
 assert.deepEqual(stock('sized__size__large'),[2,1]);
 console.log('Mixed sizes reserve independently and roll back together.');
-const pickup={...guest,requestId:crypto.randomUUID(),fulfillment:'pickup',address:undefined,items:[{slug:'sized__size__large',qty:1}],expectedTotalCents:1200};
+const pickup={...guest,requestId:crypto.randomUUID(),fulfillment:'pickup',pickupArea:'ortonville',address:undefined,items:[{slug:'sized__size__large',qty:1}],expectedTotalCents:1200};
 const p=await sizedSubmit(pickup);assert.equal(p.status,201);const pr=await p.json();assert.equal(pr.order.fulfillment,'pickup');assert.equal(pr.order.shippingCents,0);assert.equal(pr.order.totalCents,1200);assert.equal(db.prepare('SELECT fulfillment FROM orders WHERE id=?').get(pr.order.id).fulfillment,'pickup');assert.equal((await sizedSubmit({...pickup,fulfillment:'shipping',address:guest.address})).status,409);
+
+assert.equal(pr.order.pickupLabel,'Ortonville, MN');assert.equal((await sizedSubmit({...pickup,pickupArea:'milbank'})).status,409);assert.equal((await sizedSubmit(pickup)).status,200);

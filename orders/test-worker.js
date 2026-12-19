@@ -10,7 +10,7 @@ async scheduled(_event,env) {
   await expireInventoryHolds(env.DB);
   await sendOrderEmails(env);
 },
-async fetch(req,env,ctx){const u=new URL(req.url),h={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'https://wwbotanicals.org','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, DELETE, OPTIONS','Vary':'Origin'};const out=(v,s=200)=>new Response(JSON.stringify(v),{status:s,headers:h});if(req.method==='OPTIONS')return new Response(null,{status:204,headers:h});if(u.pathname==='/health')return out({ok:true,mode:env.REAL_CHECKOUT_ENABLED==='true'?'guest-and-test':'test-only'});
+async fetch(req,env,ctx){const u=new URL(req.url),h={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'https://wwbotanicals.org','Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, DELETE, OPTIONS','Vary':'Origin'};const out=(v,s=200)=>new Response(JSON.stringify(v),{status:s,headers:h});if(req.method==='OPTIONS')return new Response(null,{status:204,headers:h});if(u.pathname==='/health')return out({ok:true,mode:env.REAL_CHECKOUT_ENABLED==='true'?'guest-and-test':'test-only',localPickup:true});
 if (u.pathname === '/availability') {
   if (req.method !== 'GET') return out({error:'Method not allowed'},405);
   if (env.REAL_CHECKOUT_ENABLED !== 'true') return out({error:'Online ordering is currently paused.'},503);

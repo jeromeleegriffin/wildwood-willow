@@ -92,6 +92,19 @@ async function getCoupon(code, subtotal, date, fetchCatalog) {
 export async function quoteGuestOrder(cart, {date = new Date(), fetchCatalog = fetch} = {}) {
   const items = await Promise.all(cart.items.map(item => quoteItem(item, fetchCatalog)));
   const subtotalCents = items.reduce((sum,item)=>sum + item.price_cents * item.qty,0);
+  let pickupDetails = {};
+  let postalCode = cart.postalCode;
+  if (cart.fulfillment === 'pickup') {
+    let config;
+    try { config = JSON.parse(await catalogFile('settings/local-pickup.json',fetchCatalog)); } catch {}
+    if (config?.enabled !== true || typeof config.minimum !== 'number' || !Number.isFinite(config.minimum) || config.minimum < 0 || config.minimum > 10000 || !Array.isArray(config.areas)) throw new QuoteError('Local pickup is currently unavailable.');
+    const matches = config.areas.filter(a=>a?.id===cart.pickupArea);
+    const area = matches[0];
+    if (matches.length!==1 || area.enabled!==true || typeof area.label!=='string' || !area.label.trim() || area.label.length>80 || /[\x00-\x1f\x7f]/.test(area.label) || !/^\d{5}$/.test(area.zip)) throw new QuoteError('Choose an available local pickup area.');
+    if (subtotalCents < Math.round(config.minimum*100)) throw new QuoteError('Local pickup requires a merchandise subtotal of $'+config.minimum.toFixed(2)+' or more.');
+    postalCode = area.zip;
+    pickupDetails = {shippingAddress:'pickup:'+cart.pickupArea+':'+area.label,pickupLabel:area.label};
+  }
   let shippingCents = cart.fulfillment === 'pickup' ? 0 : subtotalCents <= 10000 ? 800 : 0;
   let discountCents = 0;
   if (cart.coupon) {
@@ -104,8 +117,8 @@ export async function quoteGuestOrder(cart, {date = new Date(), fetchCatalog = f
     } else throw new QuoteError('Coupon is invalid.');
   }
   const beforeTax = subtotalCents + shippingCents - discountCents;
-  const taxCents = cart.postalCode ? await quoteTax(cart.postalCode,beforeTax,fetchCatalog) : 0;
-  return {items,subtotalCents,shippingCents,discountCents,taxCents,totalCents:beforeTax + taxCents};
+  const taxCents = postalCode ? await quoteTax(postalCode,beforeTax,fetchCatalog) : 0;
+  return {...pickupDetails,items,subtotalCents,shippingCents,discountCents,taxCents,totalCents:beforeTax + taxCents};
 }
 
 async function quoteTax(postalCode, beforeTax, fetchCatalog) {

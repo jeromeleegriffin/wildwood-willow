@@ -37,9 +37,10 @@ export function validateGuestCheckout(body) {
     throw new TypeError('Choose Cash App or Venmo.');
   }
   const fulfillment = body.fulfillment ?? 'shipping';
-  if (!['shipping','pickup'].includes(fulfillment)) throw new TypeError('Choose shipping or store pickup.');
+  if (!['shipping','pickup'].includes(fulfillment)) throw new TypeError('Choose shipping or local pickup.');
+  if (fulfillment === 'pickup' && (typeof body.pickupArea !== 'string' || !/^[a-z0-9-]{1,30}$/.test(body.pickupArea))) throw new TypeError('Choose a local pickup area.');
   if (fulfillment === 'pickup') return {
-    fulfillment, postalCode:'56278', requestId, items, email, paymentMethod:body.paymentMethod,
+    fulfillment, pickupArea:body.pickupArea, requestId, items, email, paymentMethod:body.paymentMethod,
     customerName:requiredText(body.customerName,120,'customer name'),
     phone:body.phone ? requiredText(body.phone,40,'phone number') : null,
     shippingAddress:'', coupon:body.coupon ? requiredText(body.coupon,80,'coupon code').toUpperCase() : null

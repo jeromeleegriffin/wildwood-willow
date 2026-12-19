@@ -141,7 +141,7 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
 .product-page .ww-price-row{justify-content:space-between;flex:0 0 auto;min-width:0}
 .product-page .ww-batch-inline{font-size:clamp(.62rem,2.4vw,.78rem)}
 </style>
-<script>(()=>{const u=new URL("/category",'https://wwbotanicals.org');const p=new URLSearchParams(location.search),chosen=p.get('category')||'Capsules';u.searchParams.set('category',['Capsules','Tinctures','Teas','Topicals','Services'].find(c=>c.toLowerCase()===chosen.toLowerCase())||'Capsules');const n=Number(p.get('page'));if(Number.isInteger(n)&&n>1&&n<=10000)u.searchParams.set('page',String(n));const l=document.createElement('link');l.rel='canonical';l.href=u.href;document.head.append(l);})();</script>
+<script>(()=>{const u=new URL("/category",'https://wwbotanicals.org');const p=new URLSearchParams(location.search),chosen=p.get('category')||'Capsules';u.searchParams.set('category',['Capsules','Tinctures','Teas','Topicals'].find(c=>c.toLowerCase()===chosen.toLowerCase())||'Capsules');const n=Number(p.get('page'));if(Number.isInteger(n)&&n>1&&n<=10000)u.searchParams.set('page',String(n));const l=document.createElement('link');l.rel='canonical';l.href=u.href;document.head.append(l);})();</script>
 </head>
 <body>
 <header class="header">
@@ -155,7 +155,6 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
   <a href="category.html?category=Tinctures" data-category="Tinctures"><span>💧</span>TINCTURES</a>
   <a href="category.html?category=Teas" data-category="Teas"><span>🍵</span>TEAS</a>
   <a href="category.html?category=Topicals" data-category="Topicals"><span>🌿</span>TOPICALS</a>
-  <a href="category.html?category=Services" data-category="Services"><span>🌱</span>SERVICES</a>
  </nav>
  <div id="items" aria-live="polite"><div class="message">Loading…</div></div>
  <nav class="pager" id="catalog-pager" aria-label="Catalog pages" hidden><button type="button" id="prev-page" aria-label="Previous page">←</button><span id="page-count" aria-live="polite"></span><button type="button" id="next-page" aria-label="Next page">→</button></nav>
@@ -174,7 +173,7 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
 <script src="/js/cart-return.js?v=4"></script>
 <script>
 (function(){
- const categories=['Capsules','Tinctures','Teas','Topicals','Services'];
+ const categories=['Capsules','Tinctures','Teas','Topicals'];
  const chosen=new URLSearchParams(location.search).get('category') || 'Capsules';
  const category=categories.find(x=>x.toLowerCase()===chosen.toLowerCase()) || 'Capsules';
  const services=category==='Services';

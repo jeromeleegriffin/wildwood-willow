@@ -50,7 +50,7 @@
     mode: 'open',
     closed_title: "We'll Be Back Soon",
     closed_message: 'Wildwood & Willow Botanicals is temporarily unavailable. Please check back soon.',
-    orders_message: 'Online ordering is temporarily paused. You can still browse products and services.'
+    orders_message: 'Online ordering is temporarily paused. You can still browse products.'
   };
   let state = {...defaults};
   let ready = false;
@@ -225,7 +225,7 @@
       heading.textContent = 'Online orders paused';
       const details = document.createElement('span');
       details.className = 'ww-orders-details';
-      details.textContent = 'Browse as usual. Call with any questions.';
+      details.textContent = 'Browse as usual. Message us with any questions.';
       notice.title = message;
       notice.setAttribute('aria-label', message);
       notice.append(heading, details);

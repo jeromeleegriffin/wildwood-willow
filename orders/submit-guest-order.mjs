@@ -35,9 +35,10 @@ function findOrder(db,id) {
   `).bind(id).first();
 }
 
+function pickupLabel(order) { return order.fulfillment === "pickup" ? ((order.pickup_address ?? order.shipping_address)?.match(/^pickup:[a-z0-9-]+:(.+)$/)?.[1] || "Local pickup") : undefined; }
 function receipt(order) {
   return {
-    id:order.id,paymentMethod:order.payment_method,status:order.fulfillment==='pickup'&&order.status==='shipped'?'ready_for_pickup':order.status,fulfillment:order.fulfillment,subtotalCents:order.subtotal_cents,
+    id:order.id,paymentMethod:order.payment_method,status:order.fulfillment==='pickup'&&order.status==='shipped'?'ready_for_pickup':order.status,fulfillment:order.fulfillment,pickupLabel:pickupLabel(order),subtotalCents:order.subtotal_cents,
     discountCents:order.discount_cents,shippingCents:order.shipping_cents,
     taxCents:order.tax_cents,totalCents:order.total_cents,holdExpiresAt:order.expires_at
   };
@@ -46,7 +47,7 @@ function receipt(order) {
 function sameSubmission(saved, input) {
   const items = JSON.parse(saved.items_json);
   return saved.customer_name === input.customerName && saved.email === input.email &&
-    saved.phone === input.phone && saved.shipping_address === input.shippingAddress &&
+    saved.phone === input.phone && (input.fulfillment === "pickup" ? saved.shipping_address?.startsWith("pickup:"+input.pickupArea+":") : saved.shipping_address === input.shippingAddress) &&
     saved.payment_method === input.paymentMethod && saved.fulfillment === input.fulfillment && saved.coupon === input.coupon &&
     items.length === input.items.length &&
     items.every((item,index) => item.slug === input.items[index].slug && item.qty === input.items[index].qty);
@@ -105,7 +106,7 @@ export async function submitGuestOrder(request, env, {fetchCatalog = fetch, date
       throw error;
     }
     return response({order:{
-      id,status:'awaiting_payment',paymentMethod:input.paymentMethod,fulfillment:input.fulfillment,subtotalCents:quote.subtotalCents,
+      id,status:'awaiting_payment',paymentMethod:input.paymentMethod,fulfillment:input.fulfillment,pickupLabel:quote.pickupLabel,subtotalCents:quote.subtotalCents,
       discountCents:quote.discountCents,shippingCents:quote.shippingCents,
       taxCents:quote.taxCents,totalCents:quote.totalCents,holdExpiresAt:expires
     }},201);
@@ -123,7 +124,7 @@ export async function lookupGuestOrder(request,env) {
   const id=typeof body?.id==='string'?body.id.trim().toUpperCase():'';
   if(!/^ORDER-[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/.test(id))return response({error:'Enter your full order number.'},400);
   try{
-    const row=await env.DB.prepare(`SELECT id,status,payment_method,fulfillment,subtotal_cents,shipping_cents,discount_cents,tax_cents,total_cents,(SELECT MIN(expires_at) FROM inventory_holds WHERE order_id=orders.id) AS expires_at FROM orders WHERE id=? AND is_test=0`).bind(id).first();
+    const row=await env.DB.prepare(`SELECT id,status,payment_method,fulfillment,CASE WHEN fulfillment='pickup' THEN shipping_address ELSE NULL END AS pickup_address,subtotal_cents,shipping_cents,discount_cents,tax_cents,total_cents,(SELECT MIN(expires_at) FROM inventory_holds WHERE order_id=orders.id) AS expires_at FROM orders WHERE id=? AND is_test=0`).bind(id).first();
     if(!row)return response({error:'Order not found. Check your order number.'},404);
     return response({order:receipt(row)},200);
   }catch{return response({error:'Order status temporarily unavailable.'},503);}

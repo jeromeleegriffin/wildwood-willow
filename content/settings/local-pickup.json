@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "announcement": "Weekly local pickup",
+  "instructions": "Contact Teresa to arrange the meeting time and location. Please wait for her confirmation before traveling.",
+  "minimum": 50,
+  "areas": [
+    {
+      "id": "ortonville",
+      "label": "Ortonville, MN",
+      "zip": "56278",
+      "enabled": true
+    },
+    {
+      "id": "milbank",
+      "label": "Milbank, SD",
+      "zip": "57252",
+      "enabled": true
+    }
+  ],
+  "homepage_arrange": "Contact Teresa to arrange"
+}

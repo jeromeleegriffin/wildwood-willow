@@ -63,8 +63,8 @@
       <label>Name<input name="customerName" autocomplete="name" maxlength="120" required></label>
       <label>Email<input name="email" type="email" autocomplete="email" maxlength="200" required></label>
       <label>Phone <span>(optional)</span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
-      <label>How would you like your order?<select name="fulfillment"><option value="shipping">Ship to me</option><option value="pickup">Pick up in store (free)</option></select></label>
-      <p id="pickup-info" hidden>Pick up at Wildwood &amp; Willow Botanicals, 213 2nd St SE, Ortonville, MN. Please wait for the shop to confirm your order is ready.</p>
+      <label>How would you like your order?<select name="fulfillment"><option value="shipping">Ship to me</option></select></label>
+      <p id="pickup-info" hidden></p><p id="pickup-eligibility" role="status"></p>
       <fieldset id="shipping-fields" style="border:0;padding:0;margin:0;min-width:0"><legend>Shipping address</legend>
       <label>Street address<input name="street" autocomplete="address-line1" maxlength="150" required></label>
       <label>Apartment or unit <span>(optional)</span><input name="unit" autocomplete="address-line2" maxlength="80"></label>
@@ -107,7 +107,8 @@
   </div>
 
   <script src="/js/cart-return.js?v=4"></script>
-  <script src="/js/pending-orders.js?v=3"></script>
+  <script src="/js/pending-orders.js?v=4"></script>
+  <script src="/js/local-pickup.js"></script>
   <script>
     WWCartReturn.restoreLink(readCart());
     let checkedItems = [];
@@ -128,13 +129,29 @@
     guestForm.addEventListener("input",()=>{if(!guestSubmitting){reviewedQuote=undefined;clearReview();}});
     guestForm.addEventListener("change",()=>{if(!guestSubmitting){reviewedQuote=undefined;clearReview();}});
 
+    let pickupConfig = null, pickupCapable = false;
+    const fulfillmentSelect = guestForm.elements.fulfillment;
+    const isPickup = () => fulfillmentSelect.value.startsWith('pickup:');
+    function populatePickup(){
+      const selected=fulfillmentSelect.value;
+      fulfillmentSelect.querySelectorAll('option[value^="pickup:"]').forEach(o=>o.remove());
+      if(pickupCapable && pickupConfig?.enabled) for(const area of pickupConfig.areas){
+        const option=document.createElement('option');option.value='pickup:'+area.id;option.textContent='Local pickup — '+area.label+' (free)';fulfillmentSelect.append(option);
+      }
+      if(Array.from(fulfillmentSelect.options).some(o=>o.value===selected))fulfillmentSelect.value=selected;
+      syncFulfillment();
+    }
     async function refreshGuestAvailability() {
       guestChecking = true;
       try {
         const response = await fetch(ordersWorker + '/health', {cache:'no-store'});
-        guestAvailable = response.ok && (await response.json()).mode === 'guest-and-test';
+        const health = response.ok ? await response.json() : {};
+        guestAvailable = health.mode === 'guest-and-test';
+        pickupCapable = health.localPickup === true;
+        pickupConfig = pickupCapable ? await WWPickup.load() : null;
+        populatePickup();
       } catch {
-        guestAvailable = false;
+        guestAvailable = false;pickupCapable=false;pickupConfig=null;populatePickup();
       }
       guestChecking = false;
       const cart = readCart();
@@ -143,10 +160,11 @@
     document.getElementById('checkout-retry').addEventListener('click',async()=>{await refreshGuestAvailability();await refreshCart();});
 
     function syncFulfillment(){
-      const pickup=guestForm.elements.fulfillment.value==='pickup';
+      const pickup=isPickup();
       const address=document.getElementById('shipping-fields');
       address.hidden=pickup;address.disabled=pickup;
       document.getElementById('pickup-info').hidden=!pickup;
+      document.getElementById('pickup-info').textContent=pickupConfig?.instructions||'';
     }
     guestForm.elements.fulfillment.addEventListener('change',()=>{syncFulfillment();reviewedQuote=undefined;renderCart(readCart(),checkedSource!==JSON.stringify(readCart()));});
     syncFulfillment();
@@ -162,7 +180,7 @@
         customerName:fields.customerName,email:fields.email,phone:fields.phone,
         address:{street:fields.street,unit:fields.unit,city:fields.city,region:fields.region,postalCode:fields.postalCode},
         items:Array.from(quantities, ([slug,qty]) => ({slug,qty})),coupon:activeCoupon,
-        paymentMethod:fields.paymentMethod,fulfillment:fields.fulfillment
+        paymentMethod:fields.paymentMethod,fulfillment:isPickup()?"pickup":"shipping",...(isPickup()?{pickupArea:fields.fulfillment.slice(7)}:{})
       };
       const quoteKey = JSON.stringify(details);
       const expectedTotalCents = reviewedQuote?.key === quoteKey ? reviewedQuote.total : displayedTotalCents;
@@ -173,7 +191,7 @@
       const {cart,details,expectedTotalCents}=snapshot;
       const address=details.address;
       const items=cart.map((item,i)=>itemQty(item)+" × "+(checkedItems[i]?.current?.title||item.title||"Product"));
-      const delivery=details.fulfillment==="pickup"?"Pick up in store": [address.street,address.unit,[address.city,address.region,address.postalCode].filter(Boolean).join(" ")].filter(Boolean).join("\n");
+      const delivery=details.fulfillment==="pickup"? "Local pickup — "+(pickupConfig?.areas.find(a=>a.id===details.pickupArea)?.label||details.pickupArea): [address.street,address.unit,[address.city,address.region,address.postalCode].filter(Boolean).join(" ")].filter(Boolean).join("\n");
       document.getElementById("order-review-summary").textContent=[...items,"",details.customerName,details.email,delivery,"Payment: "+(details.paymentMethod==="venmo"?"Venmo":"Cash App"),details.coupon?"Coupon: "+details.coupon:"","Total to review: "+currency.format(expectedTotalCents/100),"Any applicable tax adjustment will be shown before the order is placed."].filter((v,i)=>v!==""||i===items.length).join("\n");
       reviewPanel.hidden=false;
       reviewPanel.scrollIntoView({block:"nearest"});
@@ -400,7 +418,14 @@
         remove.textContent = 'Remove'; remove.addEventListener('click',()=>removeItem(index));
         row.append(info,remove);container.append(row);
       });
-      const pickup = guestAvailable && guestForm.elements.fulfillment.value==='pickup';
+      const eligible = !checking && !unavailable && pickupCapable && pickupConfig?.enabled && total >= Math.round(pickupConfig.minimum*100);
+      for(const option of fulfillmentSelect.options)if(option.value.startsWith('pickup:'))option.disabled=!eligible;
+      const pickupNote=document.getElementById('pickup-eligibility');
+      if(pickupCapable && pickupConfig?.enabled && pickupConfig.areas.length){
+        pickupNote.textContent='Weekly local pickup is available for merchandise subtotals of '+currency.format(pickupConfig.minimum)+' or more.';
+      } else pickupNote.textContent='';
+      if(isPickup() && !checking && !eligible){fulfillmentSelect.value='shipping';syncFulfillment();clearReview();pickupNote.textContent+=' Pickup is unavailable for this cart; shipping selected.';}
+      const pickup = guestAvailable && isPickup();
       const shipping = !pickup && count && total <= 10000 ? 800 : 0;
       const discount = !checking && !unavailable ? couponDiscount(total, shipping) : 0;
       summary.textContent = count + ' item' + (count === 1 ? '' : 's') +

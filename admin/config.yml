@@ -29,21 +29,10 @@ collections:
       - { name: quantity_available, widget: hidden, required: false } # Legacy counts retained for confirmation in Inventory only
       - { label: Description, name: description, widget: text }
       - { label: Featured, name: featured, widget: boolean, default: false }
+      - { label: Featured display order, name: featured_rank, widget: number, value_type: int, min: 1, default: 99, required: false }
       - { label: Category, name: category, widget: select, options: ["Capsules", "Tinctures", "Teas", "Topicals", "Home"] }
       - { label: Full Product Photo, name: image_full, widget: image, required: false, hint: "Original uncropped photo displayed on the product page and in the tap-to-enlarge viewer." }
       - { label: Card Thumbnail, name: image_thumb, widget: image, required: false, hint: "Tightly cropped landscape thumbnail for homepage, category, and shop cards. Recommended 800 x 400 (2:1)." }
-
-  - name: services
-    label: Services
-    folder: content/services
-    create: true
-    slug: "{{slug}}"
-    fields:
-      - { label: Title, name: title, widget: string }
-      - { label: Description, name: description, widget: text }
-      - { label: More About This Service, name: details, widget: text, required: false, hint: "Shown in the service information popup" }
-      - { label: Featured, name: featured, widget: boolean, default: true }
-      - { label: Image, name: image, widget: image }
 
   - name: settings
     label: Site Settings
@@ -86,7 +75,7 @@ collections:
             hint: "All options are reversible. Temporarily Close Website only displays a temporary notice; it never deletes your site."
           - { label: Temporary Closure Heading, name: closed_title, widget: string, default: "We'll Be Back Soon" }
           - { label: Temporary Closure Message, name: closed_message, widget: text, default: "Wildwood & Willow Botanicals is temporarily unavailable. Please check back soon." }
-          - { label: Orders Paused Message, name: orders_message, widget: text, default: "Online ordering is temporarily paused. You can still browse our products and services." }
+          - { label: Orders Paused Message, name: orders_message, widget: text, default: "Online ordering is temporarily paused. You can still browse our products." }
       - file: content/settings/sales-tax.json
         label: Checkout Sales Tax
         name: checkout_sales_tax
@@ -110,6 +99,24 @@ collections:
           - { label: Address Line 2, name: address2, widget: string, default: "Ortonville MN" }
           - { label: Hours Line 1, name: hours1, widget: string, default: "Tue-Fri" }
           - { label: Hours Line 2, name: hours2, widget: string, default: "9am-5pm" }
+      - file: content/settings/local-pickup.json
+        label: Weekly Local Pickup
+        name: local_pickup
+        format: json
+        fields:
+          - { label: Enable pickup, name: enabled, widget: boolean, default: true }
+          - { label: Homepage announcement, name: announcement, widget: string, pattern: ['^.{1,35}$', 'Use 1–35 characters'] }
+          - { label: Homepage arrangement note, name: homepage_arrange, widget: string, pattern: ['^.{1,35}$', 'Use 1–35 characters'] }
+          - { label: Checkout meeting instructions, name: instructions, widget: text }
+          - { label: Minimum merchandise subtotal (dollars), name: minimum, widget: number, value_type: float, min: 0, max: 10000 }
+          - label: Pickup areas
+            name: areas
+            widget: list
+            fields:
+              - { label: Stable ID (do not change once used), name: id, widget: string, pattern: ['^[a-z0-9-]{1,30}$', 'Use lowercase letters, numbers or hyphens'] }
+              - { label: Area name, name: label, widget: string, pattern: ['^.{1,80}$', 'Use 1–80 characters'] }
+              - { label: ZIP for tax calculation, name: zip, widget: string, pattern: ['^[0-9]{5}$', 'Use five digits'] }
+              - { label: Enabled, name: enabled, widget: boolean, default: true }
       - file: content/settings/messenger-contact.json
         label: Messenger Contact
         name: messenger_contact
@@ -141,7 +148,7 @@ collections:
             fields:
               - { label: Menu Label and Page Heading, name: title, widget: string }
               - { label: Page Text, name: body, widget: text }
-          - label: "Contact & Store Hours"
+          - label: "Contact Teresa"
             name: contact
             widget: object
             fields:
