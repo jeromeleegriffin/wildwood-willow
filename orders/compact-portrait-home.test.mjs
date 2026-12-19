@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const html = readFileSync(new URL('../index.html', import.meta.url),'utf8');
+const compact = html.match(/<style id="ww-compact-portrait-home">([\s\S]*?)<\/style>/)?.[1] || '';
+assert.match(compact, /@media \(max-width: 759px\) and \(orientation: portrait\)/);
+assert.match(compact, /--ww-compact-hero-height: clamp\(118px, 19dvh, 150px\)/);
+assert.match(compact, /h2\[aria-hidden="true"\] \{ display: none; \}/);
+assert.match(compact, /hero:not\(:has\(\.ww-orders-notice--hero\)\)/);
+assert.doesNotMatch(compact, /overflow:\s*hidden|line-clamp|font-size:/);
+assert.match(html, /renderCards\(products\.slice\(0,4\), 'product-cards'\)/);
+assert.match(html, /renderCards\(products\.slice\(4,8\), 'extra-product-cards'\)/);
+assert.match(html, /id="teresa-welcome"/);
+console.log('Portrait home: compact banner, eight unchanged cards, no forced content clipping, and ordering-pause notice preserved.');

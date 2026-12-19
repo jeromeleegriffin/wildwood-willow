@@ -221,6 +221,40 @@
 #pickup-headline,#pickup-areas{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 @media(max-width:600px){.store-home #pickup-announcement,.store-home #pickup-arrange{font-size:clamp(9px,2.6vw,13px)}.store-home #message-link .message-label{max-width:65px}}
 </style>
+<style id="ww-compact-portrait-home">
+/* Only the portrait home: reclaim banner and empty-heading space for all
+   eight featured cards. Keep normal document overflow as an accessibility
+   fallback for unusually short screens, enlarged text, or long descriptions. */
+@media (max-width: 759px) and (orientation: portrait) {
+  .store-home .contact { padding-block: 4px; }
+  .store-home .contact .icon-circle { width: 28px; height: 28px; }
+  .store-home .contact .contact-item { gap: 5px; }
+  .store-home .main-content { gap: 4px; }
+  .store-home .section > h2[aria-hidden="true"] { display: none; }
+  .store-home .section { flex: 0 0 auto; }
+  .store-home .cards { flex: 0 0 auto; }
+  .store-home .card { padding-bottom: 20px; }
+  /* The themed headline is already centered; the old invisible text and
+     logo must not reserve extra height. Retain the artwork, headline,
+     portrait and welcome video, with the same horizontal alignment. */
+  html[data-ww-portrait-theme] .store-home .hero:not(:has(.ww-orders-notice--hero)) {
+    --ww-compact-hero-height: clamp(118px, 19dvh, 150px);
+    height: var(--ww-compact-hero-height);
+    min-height: 0;
+    padding-block: 3px;
+  }
+  html[data-ww-portrait-theme] .store-home .hero:not(:has(.ww-orders-notice--hero)) > .hero-text,
+  html[data-ww-portrait-theme] .store-home .hero:not(:has(.ww-orders-notice--hero)) > .hero-logo {
+    display: none;
+  }
+  html[data-ww-portrait-theme] .store-home .hero:not(:has(.ww-orders-notice--hero)) #teresa-welcome > img {
+    height: calc(var(--ww-compact-hero-height) - 22px);
+  }
+  html[data-ww-portrait-theme] .store-home .hero:not(:has(.ww-orders-notice--hero)) .hero-copy-centered p {
+    margin-top: 6px;
+  }
+}
+</style>
 </head>
 <body class="store-home">
   <header class="header">
