@@ -110,6 +110,90 @@ collections:
           - { label: Address Line 2, name: address2, widget: string, default: "Ortonville MN" }
           - { label: Hours Line 1, name: hours1, widget: string, default: "Tue-Fri" }
           - { label: Hours Line 2, name: hours2, widget: string, default: "9am-5pm" }
+      - file: content/settings/messenger-contact.json
+        label: Messenger Contact
+        name: messenger_contact
+        format: json
+        fields:
+          - label: Messenger Address
+            name: messenger_url
+            widget: string
+            default: "https://m.me/WildwoodandWillowBotanicals"
+            pattern: ['^https://m[.]me/[A-Za-z0-9._-]+/?
+        label: Header Photo
+        name: header
+        fields:
+          - { label: Header Photo, name: header_photo, widget: image }
+
+  - name: menu_pages
+    label: Menu Pages
+    files:
+      - file: content/settings/menu-pages.json
+        label: Website Menu Pages
+        name: website_menu_pages
+        format: json
+        fields:
+          - label: "FDA Warning / Product Disclaimer"
+            name: disclaimer
+            widget: object
+            fields:
+              - { label: Menu Label and Page Heading, name: title, widget: string }
+              - { label: Page Text, name: body, widget: text }
+          - label: "Contact & Store Hours"
+            name: contact
+            widget: object
+            fields:
+              - { label: Menu Label and Page Heading, name: title, widget: string }
+              - { label: Page Text, name: body, widget: text }
+          - label: "Shipping & Returns"
+            name: shipping
+            widget: object
+            fields:
+              - { label: Menu Label and Page Heading, name: title, widget: string }
+              - { label: Page Text, name: body, widget: text }
+          - label: "About Wildwood & Willow"
+            name: about
+            widget: object
+            fields:
+              - { label: Menu Label and Page Heading, name: title, widget: string }
+              - { label: Page Text, name: body, widget: text }
+
+          - label: "Social Media & Websites"
+            name: social
+            widget: object
+            fields:
+              - { label: Menu Label and Page Heading, name: title, widget: string }
+              - { label: Page Text, name: body, widget: text }
+              - { label: Facebook Page URL, name: facebook_url, widget: string, required: false }
+              - label: Websites to Feature
+                name: websites
+                widget: list
+                required: false
+                fields:
+                  - { label: Link Name, name: title, widget: string }
+                  - { label: Website URL, name: url, widget: string }
+
+  - name: coupons
+    label: Coupon Codes
+    files:
+      - file: content/settings/coupons.json
+        label: Manage Coupon Codes
+        name: coupon_settings
+        format: json
+        fields:
+          - label: Coupons
+            name: coupons
+            widget: list
+            required: false
+            fields:
+              - {label: Code, name: code, widget: string, pattern: ['^[A-Za-z0-9_-]+$', 'Use letters, numbers, hyphens or underscores']}
+              - {label: Enabled, name: enabled, widget: boolean, default: true}
+              - {label: Discount Type, name: type, widget: select, options: [{label: Percentage, value: percent}, {label: Fixed Dollars, value: fixed}, {label: Free Shipping, value: shipping}]}
+              - {label: Discount Amount, name: amount, widget: number, value_type: float, min: 0, default: 0, hint: 'For free shipping leave at zero. Enter 10 for 10% or $10, depending on type. Percentage cannot exceed 100.'}
+              - {label: Minimum Merchandise Subtotal, name: minimum, widget: number, value_type: float, min: 0, default: 0}
+              - {label: Expiration Date, name: expires, widget: datetime, date_format: YYYY-MM-DD, time_format: false, format: YYYY-MM-DD, required: false, hint: 'Valid through this date in Central Time.'}
+, 'Enter a valid https://m.me/PageName address']
+            hint: "Use the m.me link for the Facebook business page. Example: https://m.me/WildwoodandWillowBotanicals. Save and publish to update the website."
       - file: content/settings/header.md
         label: Header Photo
         name: header

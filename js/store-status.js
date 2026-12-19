@@ -3,6 +3,49 @@
 (() => {
   'use strict';
   const settingsUrl = '/content/settings/store-status.json';
+  const messengerDefault = 'https://m.me/WildwoodandWillowBotanicals';
+  let messengerAddress = messengerDefault;
+  let messengerLoad = null;
+  function validMessengerAddress(value) {
+    if (typeof value !== 'string' || !/^https:\/\/m[.]me\/[A-Za-z0-9._-]+\/?$/.test(value)) return null;
+    return value;
+  }
+  function applyMessengerAddress() {
+    document.querySelectorAll('a[data-ww-messenger]').forEach(link => {
+      link.href = messengerAddress;
+    });
+  }
+  async function loadMessengerAddress() {
+    if (messengerLoad) return messengerLoad;
+    messengerLoad = (async () => {
+      const path = '/content/settings/messenger-contact.json';
+      try {
+        const api = 'https://api.github.com/repos/jeromeleegriffin/wildwood-willow/contents' + path + '?ref=main&fresh=' + Date.now();
+        const res = await fetch(api, {cache:'no-store',headers:{'Accept':'application/vnd.github+json'}});
+        if (!res.ok) throw new Error('Messenger settings unavailable');
+        const data = await res.json();
+        if (data.encoding !== 'base64' || !data.content) throw new Error('Invalid Messenger settings');
+        const bytes = Uint8Array.from(atob(data.content), c => c.charCodeAt(0));
+        const address = validMessengerAddress(JSON.parse(new TextDecoder().decode(bytes)).messenger_url);
+        if (!address) throw new Error('Invalid Messenger address');
+        messengerAddress = address;
+      } catch (error) {
+        try {
+          const res = await fetch(path + '?fresh=' + Date.now(), {cache:'no-store'});
+          if (res.ok) {
+            const address = validMessengerAddress((await res.json()).messenger_url);
+            if (address) messengerAddress = address;
+          }
+        } catch (fallbackError) { /* Keep the last known good address. */ }
+      }
+      applyMessengerAddress();
+    })();
+    try { return await messengerLoad; }
+    finally { messengerLoad = null; }
+  }
+  function refreshMessengerLinks() {
+    if (document.querySelector('a[data-ww-messenger]')) loadMessengerAddress();
+  }
   const defaults = {
     mode: 'open',
     closed_title: "We'll Be Back Soon",
@@ -144,7 +187,8 @@
     const message = document.createElement('p');
     message.textContent = state.closed_message || defaults.closed_message;
     const phone = document.createElement('a');
-    phone.href = 'https://m.me/WildwoodandWillowBotanicals';
+    phone.href = messengerAddress;
+    phone.setAttribute('data-ww-messenger', '');
     phone.target = '_blank';
     phone.rel = 'noopener noreferrer';
     phone.textContent = 'Questions? Message Us';
@@ -157,6 +201,7 @@
     card.append(eyebrow,heading,message,phone,admin);
     layer.append(card);
     document.body.append(layer);
+    refreshMessengerLinks();
   }
 
   function pauseOrdering() {
@@ -312,7 +357,9 @@
   };
 
   window.addEventListener('pageshow', event => { if (event.persisted) loadStatus(true); });
-  window.addEventListener('focus', () => { if (ready) loadStatus(true); });
+  window.addEventListener('focus', () => { if (ready) loadStatus(true); refreshMessengerLinks(); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshMessengerLinks, {once:true});
+  else refreshMessengerLinks();
 
   if (document.readyState === 'loading')
     document.addEventListener('DOMContentLoaded', loadStatus, {once:true});
