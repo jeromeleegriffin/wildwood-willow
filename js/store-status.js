@@ -144,8 +144,10 @@
     const message = document.createElement('p');
     message.textContent = state.closed_message || defaults.closed_message;
     const phone = document.createElement('a');
-    phone.href = 'tel:5074301250';
-    phone.textContent = 'Call 507-430-1250';
+    phone.href = 'https://m.me/WildwoodandWillowBotanicals';
+    phone.target = '_blank';
+    phone.rel = 'noopener noreferrer';
+    phone.textContent = 'Questions? Message Us';
     phone.style.cssText = 'display:inline-block;margin-top:12px;color:#3e4f32;font-weight:bold;';
     const admin = document.createElement('a');
     admin.href = '/admin/';

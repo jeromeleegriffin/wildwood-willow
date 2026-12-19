@@ -166,8 +166,8 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
   <h2 id="dialog-title"></h2>
   <p id="dialog-summary"></p>
   <p id="dialog-details"></p>
-  <p>For questions or availability, call:</p>
-  <a id="dialog-phone" href="tel:5074301250">507-430-1250</a>
+  <p>For questions or availability:</p>
+  <a id="dialog-message" href="https://m.me/WildwoodandWillowBotanicals" target="_blank" rel="noopener noreferrer">Message us on Messenger</a>
   <button type="button" class="close-btn">Close</button>
  </section>
 </div>
@@ -301,16 +301,6 @@ html:has(body.catalog-overflow){height:auto;overflow:auto}
      const requested = new URLSearchParams(location.search).get('service');
      const selected = found.find(item => item.slug === requested);
      if (selected) openService(selected);
-   }
-   if(services){
-     try{
-       const res=await fetch('/content/settings/contact.md?v=' + Date.now(),{cache:'no-store'});
-       const contact=res.ok ? window.WWCatalog.parse(await res.text()) : null;
-       if(contact&&contact.phone){
-         const p=document.getElementById('dialog-phone');
-         p.textContent=contact.phone;p.href='tel:'+contact.phone.replace(/[^\d+]/g,'');
-       }
-     }catch(e){}
    }
  }
  init();
