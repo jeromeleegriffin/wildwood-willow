@@ -34,6 +34,8 @@
     .add-btn:disabled { opacity: .55; cursor: not-allowed; }
     .price-help { font-size: .76rem !important; color: #665c51; line-height: 1.22 !important; margin: 0; }
     .price-help[hidden] { display: none; }
+    .product-page .capsule-color-note { color: #665c51; font-size: .76rem; line-height: 1.22; }
+    .capsule-color-note[hidden] { display: none; }
     .back { flex: 0 0 auto; align-self: start; display: inline-block; margin: 0; padding: 3px 0; color: #3e4f32; text-decoration: none; font-size: .85rem; }
     @media (max-height: 650px) {
       .product-page { gap: 3px; padding-top: 5px; padding-bottom: 6px; }
@@ -103,6 +105,7 @@
     <label id="size-field" hidden>Size <select id="size-select" style="font:inherit;padding:6px;border:1px solid #b8945e;border-radius:6px;max-width:100%"></select></label>
     <div class="ww-price-row"><div class="price" id="product-price"></div><span id="ww-batch-status" class="ww-batch-inline" role="status" hidden></span></div>
     <p id="product-desc"></p>
+    <p class="capsule-color-note" id="capsule-color-note" hidden><strong>Please note:</strong> Capsule colors may vary from those shown in product photographs.</p>
     <p class="price-help" id="price-help" hidden>This product is not yet available to order online because its price hasn't been set. Please contact the store for details.</p>
     <label id="quantity-fields" hidden>Quantity <input id="product-quantity" type="number" inputmode="numeric" min="1" step="1" value="1" style="width:5em"></label>
     <button class="add-btn" id="add-to-cart-btn" disabled data-not-ready="true" onclick="addToCart()">Add to Cart</button>
@@ -149,6 +152,7 @@
       const available=preferred||options.find(p=>WWCatalog.stock(p)>0);if(available)selector.value=available.slug;
       choose();
       document.getElementById('product-desc').textContent = data.description || '';
+      document.getElementById('capsule-color-note').hidden = String(data.category || '').trim().toLowerCase() !== 'capsules';
       renderPhoto(data);
     }
     function updatePurchase(data) {
@@ -286,6 +290,7 @@
     function showProductError() {
       document.getElementById('product-title').textContent = 'Product unavailable';
       document.getElementById('product-desc').textContent = 'Please return to the catalog and try again.';
+      document.getElementById('capsule-color-note').hidden = true;
       document.getElementById('add-to-cart-btn').disabled = true;
     }
     loadProduct().catch(showProductError);
